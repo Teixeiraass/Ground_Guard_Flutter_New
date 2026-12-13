@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class GardenCard extends StatelessWidget {
+class GardenCard extends StatefulWidget {
   final IconData icon;
   final String title;
   final String humidity;
@@ -8,6 +8,10 @@ class GardenCard extends StatelessWidget {
   final bool enabled;
   final Color iconBg;
   final bool isOnline;
+
+  /// Starts/stops irrigation. Null disables the switch.
+  final Future<void> Function(bool start)? onToggle;
+  final VoidCallback? onSettings;
 
   const GardenCard({
     super.key,
@@ -18,10 +22,35 @@ class GardenCard extends StatelessWidget {
     required this.enabled,
     required this.iconBg,
     this.isOnline = false,
+    this.onToggle,
+    this.onSettings,
   });
 
   @override
+  State<GardenCard> createState() => _GardenCardState();
+}
+
+class _GardenCardState extends State<GardenCard> {
+  // Shown while the command is in flight so the switch doesn't snap back.
+  bool? _pending;
+
+  Future<void> _toggle(bool value) async {
+    setState(() => _pending = value);
+    try {
+      await widget.onToggle!(value);
+    } finally {
+      if (mounted) setState(() => _pending = null);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final icon = widget.icon;
+    final title = widget.title;
+    final humidity = widget.humidity;
+    final humidityColor = widget.humidityColor;
+    final iconBg = widget.iconBg;
+    final isOnline = widget.isOnline;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -99,18 +128,25 @@ class GardenCard extends StatelessWidget {
                   scale: 0.8,
                   alignment: Alignment.centerLeft,
                   child: Switch(
-                    value: enabled,
-                    onChanged: (_) {},
+                    value: _pending ?? widget.enabled,
+                    onChanged: widget.onToggle == null || _pending != null
+                        ? null
+                        : _toggle,
                     activeColor: Colors.white,
                     activeTrackColor: const Color(0xFF123E15),
                   ),
                 ),
               ),
-              Icon(
-                Icons.settings_outlined,
-                size: 20,
-                color: Colors.grey.shade500,
-              ),
+              if (widget.onSettings != null)
+                InkResponse(
+                  onTap: widget.onSettings,
+                  radius: 20,
+                  child: Icon(
+                    Icons.settings_outlined,
+                    size: 20,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
             ],
           ),
         ],

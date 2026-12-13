@@ -29,8 +29,7 @@ class NotificationModel {
       readAt: json['read_at'] != null
           ? DateTime.tryParse(json['read_at'])
           : null,
-      createdAt:
-          DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
+      createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
     );
   }
 

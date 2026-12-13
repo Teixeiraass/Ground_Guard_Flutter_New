@@ -13,6 +13,7 @@ import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../schedule/presentation/pages/schedule_page.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/providers/auth_state.dart';
+import '../../../support/presentation/terms_acceptance.dart';
 import '../widgets/main_header.dart';
 
 class MainNavigationPage extends ConsumerStatefulWidget {
@@ -42,6 +43,9 @@ class _MainNavigationPageState extends ConsumerState<MainNavigationPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ensureTermsAccepted(context, ref);
+    });
   }
 
   @override

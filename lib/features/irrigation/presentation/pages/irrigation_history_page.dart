@@ -115,7 +115,7 @@ class _IrrigationHistoryPageState extends ConsumerState<IrrigationHistoryPage> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                     ),
-                    error: (_, __) => const SizedBox.shrink(),
+                    error: (_, _) => const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 20),
                   Padding(

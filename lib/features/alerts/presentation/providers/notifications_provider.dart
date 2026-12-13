@@ -21,9 +21,10 @@ final notificationsRepositoryProvider = Provider<NotificationsRepository>((
 });
 
 final notificationsProvider =
-    StateNotifierProvider<NotificationsNotifier, AsyncValue<List<NotificationModel>>>((
-      ref,
-    ) {
+    StateNotifierProvider<
+      NotificationsNotifier,
+      AsyncValue<List<NotificationModel>>
+    >((ref) {
       final repository = ref.watch(notificationsRepositoryProvider);
       return NotificationsNotifier(repository, ref);
     });

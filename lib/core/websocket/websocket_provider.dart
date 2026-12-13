@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/auth/presentation/providers/auth_state.dart';
+import '../network/dio_client.dart';
 import 'websocket_service.dart';
 import 'websocket_message.dart';
 
 final webSocketServiceProvider = Provider<WebSocketService>((ref) {
-  final service = WebSocketService();
+  final service = WebSocketService(
+    refresh: ref.read(tokenRefresherProvider).refresh,
+  );
 
   // Observa o status de autenticação para conectar/desconectar
   ref.listen(authProvider.select((s) => s.status), (previous, next) {

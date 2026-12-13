@@ -24,7 +24,8 @@ class NotificationsPage extends ConsumerWidget {
         centerTitle: true,
       ),
       body: RefreshIndicator(
-        onRefresh: () => ref.read(notificationsProvider.notifier).fetchNotifications(),
+        onRefresh: () =>
+            ref.read(notificationsProvider.notifier).fetchNotifications(),
         child: notificationsAsync.when(
           data: (notifications) {
             if (notifications.isEmpty) {
@@ -85,8 +86,9 @@ class NotificationsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 TextButton.icon(
-                  onPressed: () =>
-                      ref.read(notificationsProvider.notifier).fetchNotifications(),
+                  onPressed: () => ref
+                      .read(notificationsProvider.notifier)
+                      .fetchNotifications(),
                   icon: const Icon(Icons.refresh),
                   label: const Text('Tentar Novamente'),
                 ),
@@ -150,8 +152,8 @@ class NotificationsPage extends ConsumerWidget {
       borderRadius: BorderRadius.circular(24),
       onTap: isUnread
           ? () => ref
-              .read(notificationsProvider.notifier)
-              .markAsRead(notification.uuid)
+                .read(notificationsProvider.notifier)
+                .markAsRead(notification.uuid)
           : null,
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -174,10 +176,7 @@ class NotificationsPage extends ConsumerWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: icon.$2,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: icon.$2, shape: BoxShape.circle),
               child: Icon(icon.$1, color: icon.$3, size: 24),
             ),
             const SizedBox(width: 16),
@@ -228,19 +227,47 @@ class NotificationsPage extends ConsumerWidget {
   (IconData, Color, Color) _iconFor(String type) {
     switch (type) {
       case 'AUTO_IRRIGATION_START':
-        return (Icons.water_drop_outlined, const Color(0xFFEFF4EA), Colors.green);
+        return (
+          Icons.water_drop_outlined,
+          const Color(0xFFEFF4EA),
+          Colors.green,
+        );
       case 'LOW_HUMIDITY':
-        return (Icons.water_drop_outlined, const Color(0xFFFFF4E5), Colors.orange);
+        return (
+          Icons.water_drop_outlined,
+          const Color(0xFFFFF4E5),
+          Colors.orange,
+        );
       case 'BATTERY_LOW':
-        return (Icons.battery_alert_rounded, const Color(0xFFFFF4E5), Colors.brown);
+        return (
+          Icons.battery_alert_rounded,
+          const Color(0xFFFFF4E5),
+          Colors.brown,
+        );
       case 'PLATFORM_ANNOUNCEMENT':
-        return (Icons.campaign_outlined, const Color(0xFFF5F5F5), Colors.blueGrey);
+        return (
+          Icons.campaign_outlined,
+          const Color(0xFFF5F5F5),
+          Colors.blueGrey,
+        );
       case 'SUPPORT_REPLY':
-        return (Icons.chat_bubble_outline_rounded, const Color(0xFFE8F5E9), const Color(0xFF2E7D32));
+        return (
+          Icons.chat_bubble_outline_rounded,
+          const Color(0xFFE8F5E9),
+          const Color(0xFF2E7D32),
+        );
       case 'FIRMWARE_UPDATE':
-        return (Icons.system_update_rounded, const Color(0xFFE8F5E9), const Color(0xFF173518));
+        return (
+          Icons.system_update_rounded,
+          const Color(0xFFE8F5E9),
+          const Color(0xFF173518),
+        );
       default:
-        return (Icons.notifications_none_rounded, const Color(0xFFF5F5F5), Colors.grey);
+        return (
+          Icons.notifications_none_rounded,
+          const Color(0xFFF5F5F5),
+          Colors.grey,
+        );
     }
   }
 
@@ -251,7 +278,9 @@ class NotificationsPage extends ConsumerWidget {
     if (diff.inMinutes < 1) return 'Agora';
     if (diff.inHours < 1) return '${diff.inMinutes}min atrás';
     if (diff.inHours < 24) return '${diff.inHours}h atrás';
-    if (diff.inDays == 1) return 'Ontem, ${DateFormat('HH:mm').format(dateTime)}';
+    if (diff.inDays == 1) {
+      return 'Ontem, ${DateFormat('HH:mm').format(dateTime)}';
+    }
     return DateFormat('dd/MM, HH:mm').format(dateTime);
   }
 }

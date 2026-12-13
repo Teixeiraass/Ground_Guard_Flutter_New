@@ -3,8 +3,23 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth_interceptor.dart';
 import '../util/api_config.dart';
-import '../storage/secure_storage_service.dart';
+import 'token_refresher.dart';
 import '../auth/auth_signals.dart';
+
+/// Renews tokens for every consumer (HTTP interceptor, websocket, logout),
+/// on its own Dio so a failed renewal can't re-enter the auth interceptor.
+final tokenRefresherProvider = Provider<TokenRefresher>((ref) {
+  return TokenRefresher(
+    Dio(
+      BaseOptions(
+        baseUrl: ApiConfig.baseUrl,
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 15),
+        contentType: 'application/json',
+      ),
+    ),
+  );
+});
 
 final dioProvider = Provider<Dio>((ref) {
   final baseUrl = ApiConfig.baseUrl;
@@ -21,8 +36,8 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(
     AuthInterceptor(
       dio,
+      ref.watch(tokenRefresherProvider),
       onUnauthorized: () async {
-        await SecureStorageService.clear();
         ref.read(forceLogoutProvider.notifier).state = true;
       },
     ),

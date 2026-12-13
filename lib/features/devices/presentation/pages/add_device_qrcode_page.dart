@@ -1,8 +1,13 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:ground_guard_app/components/adaptive_dropdown.dart';
+import 'package:ground_guard_app/components/controller_picker_pill.dart';
 import 'package:ground_guard_app/core/routes/app_routes.dart';
+import 'package:ground_guard_app/core/theme/app_colors.dart';
 import '../../../controllers/presentation/providers/controllers_provider.dart';
 import '../providers/devices_provider.dart';
 
@@ -67,7 +72,12 @@ class _AddDeviceQrCodePageState extends ConsumerState<AddDeviceQrCodePage> {
       if (mounted) {
         setState(() => _isProcessing = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao vincular: ${e.toString()}')),
+          SnackBar(
+            content: Text(
+              'Erro ao vincular: '
+              '${e.toString().replaceFirst('Exception: ', '')}',
+            ),
+          ),
         );
       }
     }
@@ -265,328 +275,542 @@ class _AddDeviceQrCodePageState extends ConsumerState<AddDeviceQrCodePage> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final scanAreaSize = size.width * 0.7;
-    const verticalOffset = -0.4;
-
-    final controllersAsync = ref.watch(controllersProvider);
-    final selectedController = ref.watch(selectedControllerProvider);
-
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF4F4EF),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF173518)),
-          onPressed: () => Navigator.pop(context),
+    return QrScanView(
+      processing: _isProcessing,
+      onBack: () => Navigator.pop(context),
+      onManualEntry: _showManualInputModal,
+      torch: ValueListenableBuilder<MobileScannerState>(
+        valueListenable: cameraController,
+        builder: (context, state, _) => GlassCircleButton(
+          icon: state.torchState == TorchState.on
+              ? Icons.flashlight_off_rounded
+              : Icons.flashlight_on_rounded,
+          active: state.torchState == TorchState.on,
+          onTap: () => cameraController.toggleTorch(),
         ),
-        title: const Text(
-          'Adicionar Sensor (Solo)',
-          style: TextStyle(
-            color: Color(0xFF173518),
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        actions: [
-          ValueListenableBuilder<MobileScannerState>(
-            valueListenable: cameraController,
-            builder: (context, state, child) {
-              return IconButton(
-                icon: Icon(
-                  state.torchState == TorchState.on
-                      ? Icons.flashlight_off_rounded
-                      : Icons.flashlight_on_rounded,
-                  color: const Color(0xFF173518),
-                ),
-                onPressed: () => cameraController.toggleTorch(),
-              );
-            },
-          ),
-        ],
       ),
-      body: Stack(
-        children: [
-          MobileScanner(
-            controller: cameraController,
-            onDetect: (capture) {
-              final barcodes = capture.barcodes;
-              if (barcodes.isNotEmpty && !_isProcessing) {
-                final code = barcodes.first.rawValue;
-                if (code != null) {
-                  _handleDeviceLink(code);
-                }
-              }
-            },
-          ),
+      camera: MobileScanner(
+        controller: cameraController,
+        errorBuilder: (context, error) => _CameraError(
+          denied: error.errorCode == MobileScannerErrorCode.permissionDenied,
+          onManualEntry: _showManualInputModal,
+        ),
+        onDetect: (capture) {
+          final barcodes = capture.barcodes;
+          if (barcodes.isNotEmpty && !_isProcessing) {
+            final code = barcodes.first.rawValue;
+            if (code != null) {
+              _handleDeviceLink(code);
+            }
+          }
+        },
+      ),
+    );
+  }
+}
 
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: ScannerOverlayPainter(
-                  scanAreaSize: scanAreaSize,
-                  verticalOffset: verticalOffset,
-                ),
-              ),
-            ),
-          ),
+/// Square scan window, shared by the dim overlay, the corner frame and the
+/// scan line so they always line up.
+Rect qrScanWindow(Size size) {
+  final side = math.min(size.width * 0.68, 300.0);
+  return Rect.fromCenter(
+    center: Offset(size.width / 2, size.height * 0.46),
+    width: side,
+    height: side,
+  );
+}
 
-          // SELETOR DA CONTROLADORA PAI NO TOPO
-          Positioned(
-            top: 16,
-            left: 16,
-            right: 16,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.95),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.developer_board_rounded,
-                    color: Color(0xFF173518),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'VINCULAR À CONTROLADORA:',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.grey,
-                          ),
-                        ),
-                        Text(
-                          selectedController?.name ?? 'Nenhuma selecionada',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: Color(0xFF173518),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  controllersAsync.when(
-                    data: (controllers) {
-                      if (controllers.isEmpty) {
-                        return TextButton(
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.addControllerBluetooth,
-                          ),
-                          child: const Text(
-                            'Cadastrar',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF173518),
-                            ),
-                          ),
-                        );
-                      }
-                      return AdaptiveDropdown(
-                        value: selectedController?.uuid,
-                        title: 'Selecione a controladora',
-                        icon: const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: Color(0xFF173518),
-                        ),
-                        itemTextStyle: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF173518),
-                        ),
-                        padding: EdgeInsets.zero,
-                        itemMaxWidth: 100,
-                        items: controllers
-                            .map(
-                              (c) => AdaptiveDropdownItem(
-                                value: c.uuid,
-                                label: c.name,
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (uuid) {
-                          if (uuid != null) {
-                            final newlySelected = controllers
-                                .where((c) => c.uuid == uuid)
-                                .firstOrNull;
-                            if (newlySelected != null) {
-                              ref
-                                      .read(selectedControllerProvider.notifier)
-                                      .state =
-                                  newlySelected;
-                            }
-                          }
-                        },
-                      );
-                    },
-                    loading: () => const SizedBox.shrink(),
-                    error: (_, __) => const SizedBox.shrink(),
-                  ),
-                ],
-              ),
-            ),
-          ),
+/// Everything drawn over the camera. Kept apart from [MobileScanner] so it
+/// can be rendered (and tested) without a real camera.
+class QrScanView extends StatefulWidget {
+  final Widget camera;
+  final Widget torch;
+  final bool processing;
+  final VoidCallback onBack;
+  final VoidCallback onManualEntry;
 
-          Positioned(
-            bottom: 40,
-            left: 24,
-            right: 24,
-            child: Column(
+  const QrScanView({
+    super.key,
+    required this.camera,
+    required this.torch,
+    required this.processing,
+    required this.onBack,
+    required this.onManualEntry,
+  });
+
+  @override
+  State<QrScanView> createState() => _QrScanViewState();
+}
+
+class _QrScanViewState extends State<QrScanView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _scan = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _scan.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = MediaQuery.of(context).padding;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final size = constraints.biggest;
+            final window = qrScanWindow(size);
+
+            return Stack(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 24,
-                    horizontal: 24,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.95),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: const Column(
-                    children: [
-                      Text(
-                        'Aponte para o QR Code do Sensor',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF173518),
+                Positioned.fill(child: widget.camera),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _scan,
+                      builder: (context, _) => CustomPaint(
+                        painter: ScannerOverlayPainter(
+                          window: window,
+                          progress: Curves.easeInOut.transform(_scan.value),
+                          scanning: !widget.processing,
                         ),
                       ),
-                      SizedBox(height: 8),
-                      Text(
-                        'Enquadre o código para associar o sensor à controladora escolhida.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13, color: Colors.black54),
+                    ),
+                  ),
+                ),
+
+                // Top bar + controller picker.
+                Positioned(
+                  top: padding.top + 8,
+                  left: 16,
+                  right: 16,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          GlassCircleButton(
+                            icon: Icons.arrow_back_rounded,
+                            onTap: widget.onBack,
+                          ),
+                          const Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Adicionar sensor',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'Sensor de solo',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          widget.torch,
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const Center(
+                        child: ControllerPickerPill(
+                          dark: true,
+                          label: 'VINCULAR À CONTROLADORA',
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                if (_isProcessing)
-                  const CircularProgressIndicator(color: Colors.white)
-                else
-                  ElevatedButton.icon(
-                    onPressed: _showManualInputModal,
-                    icon: const Icon(Icons.keyboard_outlined, size: 20),
-                    label: const Text('Digite o código manualmente'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2D4029),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(double.infinity, 54),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
+
+                // Hint under the window.
+                Positioned(
+                  top: window.bottom + 24,
+                  left: 32,
+                  right: 32,
+                  child: Column(
+                    children: [
+                      Text(
+                        widget.processing
+                            ? 'Código lido!'
+                            : 'Aponte para o QR code do sensor',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        widget.processing
+                            ? 'Só um instante.'
+                            : 'Enquadre o código dentro da moldura. '
+                                  'A leitura é automática.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Manual entry.
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: padding.bottom + 16,
+                  child: _Glass(
+                    radius: 28,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'QR code apagado ou sem câmera?',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          FilledButton.icon(
+                            onPressed: widget.processing
+                                ? null
+                                : widget.onManualEntry,
+                            icon: const Icon(Icons.keyboard_rounded, size: 20),
+                            label: const Text('Digitar código do sensor'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.mintAccent,
+                              foregroundColor: AppColors.primary,
+                              minimumSize: const Size.fromHeight(52),
+                              textStyle: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                              shape: const StadiumBorder(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                if (widget.processing)
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 20,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.6,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              SizedBox(width: 14),
+                              Text(
+                                'Vinculando sensor...',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
               ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Glass extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  const _Glass({required this.child, this.radius = 999});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class GlassCircleButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool active;
+
+  const GlassCircleButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.active = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipOval(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Material(
+          color: active
+              ? AppColors.mintAccent
+              : Colors.black.withValues(alpha: 0.35),
+          shape: CircleBorder(
+            side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              width: 46,
+              height: 46,
+              child: Icon(
+                icon,
+                size: 22,
+                color: active ? AppColors.primary : Colors.white,
+              ),
             ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CameraError extends StatelessWidget {
+  final bool denied;
+  final VoidCallback onManualEntry;
+  const _CameraError({required this.denied, required this.onManualEntry});
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFF0F1F10),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 40),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.no_photography_outlined,
+                color: Colors.white70,
+                size: 40,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                denied
+                    ? 'Sem permissão para usar a câmera'
+                    : 'Não foi possível abrir a câmera',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                denied
+                    ? 'Libere a câmera nos Ajustes do celular ou digite o código do sensor.'
+                    : 'Você ainda pode digitar o código do sensor.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: onManualEntry,
+                child: const Text(
+                  'Digitar código',
+                  style: TextStyle(
+                    color: AppColors.mintAccent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
 class ScannerOverlayPainter extends CustomPainter {
-  final double scanAreaSize;
-  final double verticalOffset;
+  final Rect window;
+  final double progress;
+  final bool scanning;
+
   ScannerOverlayPainter({
-    required this.scanAreaSize,
-    required this.verticalOffset,
+    required this.window,
+    required this.progress,
+    required this.scanning,
   });
+
+  static const _radius = 28.0;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final backgroundPath = Path()
-      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
-    final cutoutRect = Rect.fromCenter(
-      center: Offset(
-        size.width / 2,
-        size.height / 2 + (size.height / 2 * verticalOffset),
+    final rrect = RRect.fromRectAndRadius(
+      window,
+      const Radius.circular(_radius),
+    );
+
+    // Dim everything but the window.
+    canvas.drawPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect(Offset.zero & size),
+        Path()..addRRect(rrect),
       ),
-      width: scanAreaSize,
-      height: scanAreaSize,
+      Paint()..color = Colors.black.withValues(alpha: 0.58),
     );
-    final cutoutPath = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(cutoutRect, const Radius.circular(40)),
-      );
-    final path = Path.combine(
-      PathOperation.difference,
-      backgroundPath,
-      cutoutPath,
-    );
-    canvas.drawPath(path, Paint()..color = Colors.black.withOpacity(0.65));
 
-    final paint = Paint()
-      ..color = Colors.white.withOpacity(0.3)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
+    // Faint full outline.
     canvas.drawRRect(
-      RRect.fromRectAndRadius(cutoutRect, const Radius.circular(40)),
-      paint,
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = Colors.white.withValues(alpha: 0.25),
     );
 
-    final cornerPaint = Paint()
-      ..color = Colors.black
+    // Corner brackets that follow the rounded corners.
+    final corners = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 6;
-    const cornerLength = 45.0;
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..color = AppColors.mintAccent;
+    const arm = 30.0;
+    const r = _radius;
+    final l = window.left, t = window.top, rt = window.right, b = window.bottom;
 
-    // Top Left
     canvas.drawPath(
       Path()
-        ..moveTo(cutoutRect.left, cutoutRect.top + cornerLength)
-        ..lineTo(cutoutRect.left, cutoutRect.top)
-        ..lineTo(cutoutRect.left + cornerLength, cutoutRect.top),
-      cornerPaint,
+        ..moveTo(l, t + r + arm)
+        ..lineTo(l, t + r)
+        ..arcToPoint(Offset(l + r, t), radius: const Radius.circular(r))
+        ..lineTo(l + r + arm, t),
+      corners,
     );
-
-    // Top Right
     canvas.drawPath(
       Path()
-        ..moveTo(cutoutRect.right - cornerLength, cutoutRect.top)
-        ..lineTo(cutoutRect.right, cutoutRect.top)
-        ..lineTo(cutoutRect.right, cutoutRect.top + cornerLength),
-      cornerPaint,
+        ..moveTo(rt - r - arm, t)
+        ..lineTo(rt - r, t)
+        ..arcToPoint(Offset(rt, t + r), radius: const Radius.circular(r))
+        ..lineTo(rt, t + r + arm),
+      corners,
     );
-
-    // Bottom Left
     canvas.drawPath(
       Path()
-        ..moveTo(cutoutRect.left, cutoutRect.bottom - cornerLength)
-        ..lineTo(cutoutRect.left, cutoutRect.bottom)
-        ..lineTo(cutoutRect.left + cornerLength, cutoutRect.bottom),
-      cornerPaint,
+        ..moveTo(rt, b - r - arm)
+        ..lineTo(rt, b - r)
+        ..arcToPoint(Offset(rt - r, b), radius: const Radius.circular(r))
+        ..lineTo(rt - r - arm, b),
+      corners,
     );
-
-    // Bottom Right
     canvas.drawPath(
       Path()
-        ..moveTo(cutoutRect.right - cornerLength, cutoutRect.bottom)
-        ..lineTo(cutoutRect.right, cutoutRect.bottom)
-        ..lineTo(cutoutRect.right, cutoutRect.bottom - cornerLength),
-      cornerPaint,
+        ..moveTo(l + r + arm, b)
+        ..lineTo(l + r, b)
+        ..arcToPoint(Offset(l, b - r), radius: const Radius.circular(r))
+        ..lineTo(l, b - r - arm),
+      corners,
     );
+
+    if (!scanning) return;
+
+    // Sweeping scan line with a soft glow trailing it.
+    canvas.save();
+    canvas.clipRRect(rrect);
+    final inset = window.deflate(18);
+    final y = inset.top + inset.height * progress;
+    final glow = Rect.fromLTRB(window.left, y - 46, window.right, y);
+    canvas.drawRect(
+      glow,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.mintAccent.withValues(alpha: 0),
+            AppColors.mintAccent.withValues(alpha: 0.22),
+          ],
+        ).createShader(glow),
+    );
+    final line = Rect.fromLTRB(inset.left, y - 1.5, inset.right, y + 1.5);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(line, const Radius.circular(2)),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            AppColors.mintAccent.withValues(alpha: 0),
+            AppColors.mintAccent,
+            AppColors.mintAccent.withValues(alpha: 0),
+          ],
+        ).createShader(line),
+    );
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant ScannerOverlayPainter old) =>
+      old.window != window ||
+      old.progress != progress ||
+      old.scanning != scanning;
 }

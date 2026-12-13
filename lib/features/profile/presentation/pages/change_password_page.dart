@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ground_guard_app/core/util/password_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ground_guard_app/core/theme/app_colors.dart';
 import 'package:ground_guard_app/features/user/presentation/providers/user_provider.dart';
@@ -7,8 +8,7 @@ class ChangePasswordPage extends ConsumerStatefulWidget {
   const ChangePasswordPage({super.key});
 
   @override
-  ConsumerState<ChangePasswordPage> createState() =>
-      _ChangePasswordPageState();
+  ConsumerState<ChangePasswordPage> createState() => _ChangePasswordPageState();
 }
 
 class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
@@ -39,9 +39,9 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
       return;
     }
 
-    if (newPassword.length < 6) {
-      _showMessage('A nova senha precisa ter pelo menos 6 caracteres.',
-          isError: true);
+    final policyError = validateNewPassword(newPassword);
+    if (policyError != null) {
+      _showMessage(policyError, isError: true);
       return;
     }
 
@@ -173,7 +173,9 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
             prefixIcon: const Icon(Icons.lock_outline, color: Colors.grey),
             suffixIcon: IconButton(
               icon: Icon(
-                obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                obscure
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
                 color: Colors.grey,
               ),
               onPressed: onToggle,

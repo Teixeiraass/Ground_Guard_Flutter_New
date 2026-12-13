@@ -16,6 +16,7 @@ import '../../../weather/presentation/providers/weather_provider.dart';
 import '../../../weather/data/models/rain_forecast_model.dart';
 import '../widgets/info_card.dart';
 import '../widgets/garden_card.dart';
+import '../../../irrigation/presentation/irrigation_actions.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -73,9 +74,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         color: AppColors.primary,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(
-            bottom: AppSpacing.bottomNavClearance,
-          ),
+          padding: const EdgeInsets.only(bottom: AppSpacing.bottomNavClearance),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1098,6 +1097,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ? const Color(0xFFD4E9D5)
                   : const Color(0xFFEFF4EA),
               isOnline: device.isOnline,
+              onToggle: (start) =>
+                  toggleDeviceIrrigation(context, ref, device, start),
+              onSettings: () =>
+                  Navigator.pushNamed(context, AppRoutes.irrigationPreferences),
             ),
           ),
         );

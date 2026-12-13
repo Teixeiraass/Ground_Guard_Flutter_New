@@ -4,7 +4,7 @@ import 'package:ground_guard_app/features/controllers/data/models/ble_controller
 void main() {
   group('Garantia de Payload BLE Limpo (Sem user_id / user_uuid)', () {
     test(
-      'O payload enviado para o ESP32 deve conter estritamente wifi_ssid e wifi_password',
+      'O payload enviado para o ESP32 deve conter estritamente ssid e password',
       () {
         final payload = BleWifiSetupPayload(
           wifiSsid: 'MinhaRede',
@@ -13,10 +13,7 @@ void main() {
 
         final json = payload.toJson();
 
-        expect(json, {
-          'wifi_ssid': 'MinhaRede',
-          'wifi_password': 'minhasenhadewifi',
-        });
+        expect(json, {'ssid': 'MinhaRede', 'password': 'minhasenhadewifi'});
         expect(json.containsKey('user_id'), isFalse);
         expect(json.containsKey('user_uuid'), isFalse);
         expect(json.keys.length, 2);

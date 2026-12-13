@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "detect-local-api",
+      "type": "shell",
+      "command": "IP=$(ipconfig getifaddr en0 || ipconfig getifaddr en1); printf '{\"APP_ENV\":\"local\",\"API_HOST\":\"%s\",\"API_PORT\":\"8080\"}' \"$IP\" > .dart_define.local.json; echo \"API local: http://$IP:8080\"",
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    }
+  ]
+}

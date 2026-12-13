@@ -5,6 +5,10 @@ abstract class SupportRemoteDataSource {
   Future<List<Map<String, dynamic>>> getHelpContents(String category);
   Future<List<Map<String, dynamic>>> getSupportMessages();
   Future<Map<String, dynamic>> sendSupportMessage(String body);
+  Future<List<Map<String, dynamic>>> getFaqs();
+  Future<List<Map<String, dynamic>>> getTutorials();
+  Future<Map<String, dynamic>> getTermsStatus();
+  Future<void> acceptLegalDocument(String uuid);
 }
 
 class SupportRemoteDataSourceImpl implements SupportRemoteDataSource {
@@ -47,5 +51,34 @@ class SupportRemoteDataSourceImpl implements SupportRemoteDataSource {
   Future<Map<String, dynamic>> sendSupportMessage(String body) async {
     final response = await _dio.post('/support/messages', data: {'body': body});
     return Map<String, dynamic>.from(response.data);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getFaqs() async {
+    final response = await _dio.get(
+      '/faqs',
+      queryParameters: {'page_id': 1, 'page_size': 10},
+    );
+    return List<Map<String, dynamic>>.from(response.data ?? const []);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getTutorials() async {
+    final response = await _dio.get(
+      '/tutorials',
+      queryParameters: {'page_id': 1, 'page_size': 10},
+    );
+    return List<Map<String, dynamic>>.from(response.data ?? const []);
+  }
+
+  @override
+  Future<Map<String, dynamic>> getTermsStatus() async {
+    final response = await _dio.get('/legal-documents/terms/status');
+    return Map<String, dynamic>.from(response.data);
+  }
+
+  @override
+  Future<void> acceptLegalDocument(String uuid) async {
+    await _dio.post('/legal-documents/$uuid/accept');
   }
 }

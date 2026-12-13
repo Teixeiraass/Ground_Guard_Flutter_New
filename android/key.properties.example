@@ -1,0 +1,14 @@
+# Copy to android/key.properties (ignored by git) and fill in.
+#
+# Create the keystore once and keep it (and these passwords) backed up
+# somewhere safe outside the repository: losing it means you can no longer
+# publish updates of the app under the same identity.
+#
+#   keytool -genkeypair -v -keystore ~/keystores/groundguard-release.jks \
+#     -storetype JKS -keyalg RSA -keysize 4096 -validity 10000 -alias groundguard
+#
+# storeFile is relative to the android/ folder, or absolute.
+storeFile=/absolute/path/to/groundguard-release.jks
+storePassword=
+keyAlias=groundguard
+keyPassword=

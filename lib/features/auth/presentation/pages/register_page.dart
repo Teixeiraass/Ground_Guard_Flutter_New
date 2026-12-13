@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ground_guard_app/core/util/password_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ground_guard_app/core/routes/app_routes.dart';
 import 'package:ground_guard_app/core/theme/app_colors.dart';
@@ -38,6 +39,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Preencha todos os campos')));
+      return;
+    }
+
+    final policyError = validateNewPassword(password);
+    if (policyError != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(policyError)));
       return;
     }
 
@@ -149,7 +158,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       const SizedBox(height: 10),
                       _buildTextField(
                         _passwordController,
-                        '••••••••',
+                        'Mínimo de $passwordMinLength caracteres',
                         Icons.lock_outline_rounded,
                         obscure: _obscurePassword,
                         suffixIcon: IconButton(

@@ -3,14 +3,33 @@ import '../datasource/auth_remote_datasource.dart';
 import '../models/login_request.dart';
 import '../models/login_response.dart';
 import '../../../../core/storage/secure_storage_service.dart';
+import '../../../../core/storage/token_store.dart';
+import '../../../../core/network/token_refresher.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/device/device_metadata_service.dart';
 import 'package:dio/dio.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
+  final TokenStore _store;
+  final TokenRefresher? _refresher;
 
-  AuthRepositoryImpl(this._remoteDataSource);
+  AuthRepositoryImpl(
+    this._remoteDataSource, {
+    TokenStore store = const SecureTokenStore(),
+    TokenRefresher? refresher,
+  }) : _store = store,
+       _refresher = refresher;
+
+  Future<void> _saveLogin(LoginResponse response) async {
+    await _store.saveSession(
+      accessToken: response.accessToken,
+      refreshToken: response.refreshToken,
+      sessionId: response.sessionId,
+      accessTokenExpiresAt: response.accessTokenExpiresAt,
+    );
+    await SecureStorageService.saveUser(response.user);
+  }
 
   @override
   Future<LoginResponse> login(String email, String password) async {
@@ -23,13 +42,14 @@ class AuthRepositoryImpl implements AuthRepository {
       );
       final response = await _remoteDataSource.login(request);
 
-      await SecureStorageService.saveAccessToken(response.accessToken);
-      await SecureStorageService.saveRefreshToken(response.refreshToken);
-      await SecureStorageService.saveSessionId(response.sessionId);
-      await SecureStorageService.saveUser(response.user);
+      await _saveLogin(response);
 
       return response;
     } on DioException catch (e) {
+      // A 401 here is a wrong email or password, not an expired session.
+      if (e.response?.statusCode == 401) {
+        throw ApiException('Email ou senha incorretos.', 401);
+      }
       throw ApiException.fromDioError(e);
     }
   }
@@ -49,30 +69,47 @@ class AuthRepositoryImpl implements AuthRepository {
         'password': password,
       });
     } on DioException catch (e) {
+      final data = e.response?.data;
+      if (e.response?.statusCode == 409 &&
+          data is Map &&
+          data['code'] == 'username_taken') {
+        throw ApiException('Este nome de usuário já está em uso.', 409);
+      }
       throw ApiException.fromDioError(e);
     }
   }
 
-  @override
-  Future<String> refreshToken(String refreshToken) async {
-    try {
-      final newAccessToken = await _remoteDataSource.refreshToken(refreshToken);
-      await SecureStorageService.saveAccessToken(newAccessToken);
-      return newAccessToken;
-    } on DioException catch (e) {
-      throw ApiException.fromDioError(e);
-    }
-  }
-
+  /// Revokes the session on the server and only then forgets the tokens.
+  /// Clearing first (the old order) left nothing to authenticate the revoke
+  /// with, so "Sair" never reached the API and the refresh token stayed
+  /// valid. Local cleanup always happens, even offline.
   @override
   Future<void> logout() async {
     try {
-      final sessionId = await SecureStorageService.getSessionId();
-      if (sessionId != null) {
-        await _remoteDataSource.logout(sessionId);
-      }
+      await _revokeSession().timeout(const Duration(seconds: 6));
+    } catch (_) {
+      // Best effort: the user is logged out locally regardless.
     } finally {
-      await SecureStorageService.clear();
+      await _store.clear();
+    }
+  }
+
+  Future<void> _revokeSession() async {
+    var sessionId = await _store.getSessionId();
+    if (sessionId == null || sessionId.isEmpty) return;
+
+    try {
+      await _remoteDataSource.logout(sessionId);
+    } on DioException catch (e) {
+      // Access token expired: renew once (which also replaces the session
+      // id) and revoke the session that is actually live now.
+      final refresher = _refresher;
+      if (e.response?.statusCode != 401 || refresher == null) return;
+      if (await refresher.refresh() != RefreshOutcome.refreshed) return;
+
+      sessionId = await _store.getSessionId();
+      if (sessionId == null || sessionId.isEmpty) return;
+      await _remoteDataSource.logout(sessionId);
     }
   }
 
@@ -93,10 +130,7 @@ class AuthRepositoryImpl implements AuthRepository {
         device: device,
       );
 
-      await SecureStorageService.saveAccessToken(response.accessToken);
-      await SecureStorageService.saveRefreshToken(response.refreshToken);
-      await SecureStorageService.saveSessionId(response.sessionId);
-      await SecureStorageService.saveUser(response.user);
+      await _saveLogin(response);
 
       return response;
     } on DioException catch (e) {

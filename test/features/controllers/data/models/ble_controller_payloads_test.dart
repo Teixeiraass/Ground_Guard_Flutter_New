@@ -70,8 +70,8 @@ void main() {
 
           expect(json.containsKey('user_id'), isFalse);
           expect(json.containsKey('user_uuid'), isFalse);
-          expect(json['wifi_ssid'], 'Guilherme');
-          expect(json['wifi_password'], 'senha_segura');
+          expect(json['ssid'], 'Guilherme');
+          expect(json['password'], 'senha_segura');
           expect(json.keys.length, 2);
         },
       );
@@ -96,6 +96,33 @@ void main() {
 
       expect(payload.isSaved, false);
       expect(payload.isMissingUserIdError, true);
+    });
+  });
+
+  group('pareamento seguro (sec)', () {
+    Map<String, dynamic> ready([Object? sec]) => {
+      'status': 'ready',
+      'device_uid': 'AABBCCDDEEFF',
+      'firmware_version': '1.1.0',
+      'firmware_build': '1',
+      'sec': ?sec,
+    };
+
+    test('"sec":1 indica firmware com pareamento cifrado', () {
+      expect(
+        BleControllerReadyPayload.fromJson(ready(1)).supportsSecurePairing,
+        isTrue,
+      );
+    });
+
+    test('firmware antigo ou valor inesperado não é tratado como seguro', () {
+      for (final sec in [null, 0, '1', true, 2]) {
+        expect(
+          BleControllerReadyPayload.fromJson(ready(sec)).supportsSecurePairing,
+          isFalse,
+          reason: '$sec',
+        );
+      }
     });
   });
 }

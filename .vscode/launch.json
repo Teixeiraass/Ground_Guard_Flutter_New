@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Ground Guard (API local)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "preLaunchTask": "detect-local-api",
+      "args": ["--dart-define-from-file=.dart_define.local.json"]
+    },
+    {
+      "name": "Ground Guard (API dev)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": ["--dart-define=APP_ENV=dev"]
+    }
+  ]
+}

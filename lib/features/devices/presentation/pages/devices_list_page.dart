@@ -512,11 +512,52 @@ class _ControllerCard extends ConsumerWidget {
                 Switch(
                   value: controller.isIrrigating,
                   activeColor: const Color(0xFF173518),
-                  onChanged: (val) {
-                    ref
-                        .read(controllersProvider.notifier)
-                        .toggleIrrigation(controller.uuid, val);
+                  onChanged: (val) => _toggleControllerIrrigation(
+                    context,
+                    ref,
+                    controller.uuid,
+                    val,
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  icon: const Icon(
+                    Icons.more_vert_rounded,
+                    color: Color(0xFF1D3520),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  onSelected: (action) {
+                    if (action == 'rename') {
+                      _renameController(context, ref, controller);
+                    } else if (action == 'unlink') {
+                      _unlinkController(context, ref, controller);
+                    }
                   },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'rename',
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.edit_rounded),
+                        title: Text('Renomear'),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'unlink',
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.link_off_rounded,
+                          color: Color(0xFFBA1A1A),
+                        ),
+                        title: Text(
+                          'Remover da conta',
+                          style: TextStyle(color: Color(0xFFBA1A1A)),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -677,6 +718,133 @@ class _DeviceCard extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+String _errorText(Object e) => e.toString().replaceFirst('Exception: ', '');
+
+Future<void> _toggleControllerIrrigation(
+  BuildContext context,
+  WidgetRef ref,
+  String uuid,
+  bool start,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final zones = await ref
+        .read(controllersProvider.notifier)
+        .toggleIrrigation(uuid, start);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          start
+              ? 'Irrigação iniciada em $zones ${zones == 1 ? 'zona' : 'zonas'}.'
+              : 'Irrigação parada.',
+        ),
+      ),
+    );
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(_errorText(e)), backgroundColor: Colors.red),
+    );
+  }
+}
+
+Future<void> _renameController(
+  BuildContext context,
+  WidgetRef ref,
+  ControllerDeviceModel controller,
+) async {
+  final textController = TextEditingController(text: controller.name);
+  final name = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: const Text('Renomear controladora'),
+      content: TextField(
+        controller: textController,
+        autofocus: true,
+        maxLength: 40,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(hintText: 'Ex: Jardim da Frente'),
+        onSubmitted: (v) => Navigator.pop(dialogContext, v.trim()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.pop(dialogContext, textController.text.trim()),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF173518),
+          ),
+          child: const Text('Salvar'),
+        ),
+      ],
+    ),
+  );
+  textController.dispose();
+  if (name == null || name.isEmpty || name == controller.name) return;
+  if (!context.mounted) return;
+
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref
+        .read(controllersProvider.notifier)
+        .updateName(controller.uuid, name);
+    messenger.showSnackBar(const SnackBar(content: Text('Nome atualizado.')));
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(_errorText(e)), backgroundColor: Colors.red),
+    );
+  }
+}
+
+Future<void> _unlinkController(
+  BuildContext context,
+  WidgetRef ref,
+  ControllerDeviceModel controller,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: const Text('Remover controladora?'),
+      content: Text(
+        '"${controller.name}" e os sensores dela vão sair da sua conta. '
+        'O aparelho continua funcionando e pode ser cadastrado de novo depois.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFBA1A1A),
+          ),
+          child: const Text('Remover'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref
+        .read(controllersProvider.notifier)
+        .unlinkController(controller.uuid);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Controladora removida da conta.')),
+    );
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(_errorText(e)), backgroundColor: Colors.red),
     );
   }
 }

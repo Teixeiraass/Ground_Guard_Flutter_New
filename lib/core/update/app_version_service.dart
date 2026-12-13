@@ -1,3 +1,4 @@
+import '../util/safe_urls.dart';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -62,8 +63,8 @@ class AppVersionService {
   }
 
   Future<void> openStore(String storeUrl) async {
-    if (storeUrl.isEmpty) return;
-    final uri = Uri.tryParse(storeUrl);
+    // The URL comes from the API: only a real store link is opened.
+    final uri = storeUri(storeUrl);
     if (uri == null) return;
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);

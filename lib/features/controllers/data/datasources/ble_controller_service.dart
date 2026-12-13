@@ -4,7 +4,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../ble/gg_ble_channel.dart';
+import '../ble/gg_ble_protocol.dart';
 import '../models/ble_controller_payloads.dart';
+import '../models/ble_wifi_setup_tracker.dart';
 
 class BleControllerService {
   final FlutterReactiveBle _ble = FlutterReactiveBle();
@@ -19,6 +22,7 @@ class BleControllerService {
   StreamSubscription<DiscoveredDevice>? _scanSubscription;
   StreamSubscription<ConnectionStateUpdate>? _connectionSubscription;
   String? _connectedDeviceId;
+  GgBleChannel? _channel;
 
   String? get connectedDeviceId => _connectedDeviceId;
 
@@ -91,11 +95,12 @@ class BleControllerService {
         .connectToDevice(id: deviceId, connectionTimeout: timeout)
         .listen(
           (stateUpdate) {
-            debugPrint('BLE Connection state: ${stateUpdate.connectionState}');
             if (stateUpdate.connectionState ==
                 DeviceConnectionState.connected) {
               _connectedDeviceId = deviceId;
-              if (!completer.isCompleted) completer.complete();
+              if (!completer.isCompleted) {
+                completer.complete(_negotiateMtu(deviceId));
+              }
             } else if (stateUpdate.connectionState ==
                 DeviceConnectionState.disconnected) {
               if (!completer.isCompleted) {
@@ -121,6 +126,18 @@ class BleControllerService {
     );
   }
 
+  /// Android começa com MTU de 23 bytes (20 úteis), menor que os blocos de
+  /// 150 bytes do protocolo de pareamento. iOS já negocia sozinho.
+  Future<void> _negotiateMtu(String deviceId) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final mtu = await _ble.requestMtu(deviceId: deviceId, mtu: 247);
+      debugPrint('BLE MTU negociado: $mtu');
+    } catch (e) {
+      debugPrint('BLE MTU não negociado: $e');
+    }
+  }
+
   /// Lê a característica BLE e interpreta o JSON inicial ("status": "ready")
   Future<BleControllerReadyPayload> readReadyPayload(String deviceId) async {
     final characteristic = QualifiedCharacteristic(
@@ -139,7 +156,6 @@ class BleControllerService {
           );
 
       final jsonString = utf8.decode(bytes);
-      debugPrint('BLE Ready JSON lido: $jsonString');
 
       final Map<String, dynamic> jsonMap = json.decode(jsonString);
       final payload = BleControllerReadyPayload.fromJson(jsonMap);
@@ -159,101 +175,118 @@ class BleControllerService {
     }
   }
 
-  /// Envia a senha e SSID do Wi-Fi e aguarda a resposta ("status": "saved")
-  Future<BleControllerSavedPayload> sendWifiSetupAndConfirm({
+  /// Checks that the connected peripheral is the controller of [label]
+  /// and opens the encrypted session with it.
+  ///
+  /// Advertising our service proves nothing: any device can do that. What
+  /// identifies the controller is answering the handshake with the pairing
+  /// code printed on its label, which never travels over Bluetooth. Nothing
+  /// secret is sent before that check passes.
+  Future<void> openSecureSession({
     required String deviceId,
-    required String wifiSsid,
-    required String wifiPassword,
+    required BleControllerReadyPayload ready,
+    required PairingLabel label,
   }) async {
+    if (ready.deviceUid != label.deviceUid) {
+      throw const GgBleException(
+        'Este aparelho não é a controladora do código lido.',
+      );
+    }
+    if (!ready.supportsSecurePairing) {
+      throw const GgBleException(
+        'Atualize o firmware da controladora: esta versão não suporta o '
+        'pareamento seguro.',
+      );
+    }
+
     final characteristic = QualifiedCharacteristic(
       serviceId: serviceUuid,
       characteristicId: characteristicUuid,
       deviceId: deviceId,
     );
 
-    final payload = BleWifiSetupPayload(
-      wifiSsid: wifiSsid,
-      wifiPassword: wifiPassword,
-    );
-
-    final jsonBytes = utf8.encode(json.encode(payload.toJson()));
-
-    try {
-      final completer = Completer<BleControllerSavedPayload>();
-
-      StreamSubscription<List<int>>? notificationSub;
-      notificationSub = _ble.subscribeToCharacteristic(characteristic).listen((
-        bytes,
-      ) {
-        try {
-          final responseStr = utf8.decode(bytes);
-          debugPrint('BLE Notification recebida: $responseStr');
-          final Map<String, dynamic> jsonMap = json.decode(responseStr);
-          final savedPayload = BleControllerSavedPayload.fromJson(jsonMap);
-          if (!completer.isCompleted) {
-            completer.complete(savedPayload);
-          }
-        } catch (_) {}
-      });
-
-      await _ble
-          .writeCharacteristicWithResponse(characteristic, value: jsonBytes)
+    await _channel?.close();
+    final channel = _channel = GgBleChannel(
+      notifications: _ble.subscribeToCharacteristic(characteristic),
+      write: (chunk) => _ble
+          .writeCharacteristicWithResponse(characteristic, value: chunk)
           .timeout(
             const Duration(seconds: 10),
-            onTimeout: () => throw Exception(
-              'Timeout ao enviar dados de Wi-Fi para a controladora.',
+            onTimeout: () => throw const GgBleException(
+              'Timeout ao enviar dados para a controladora.',
             ),
-          );
+          ),
+    );
+    try {
+      await channel.open(label);
+    } catch (_) {
+      await channel.close();
+      _channel = null;
+      rethrow;
+    }
+  }
 
-      if (!completer.isCompleted) {
-        Future.delayed(const Duration(seconds: 2), () async {
-          try {
-            if (completer.isCompleted) return;
-            final readBytes = await _ble.readCharacteristic(characteristic);
-            final readStr = utf8.decode(readBytes);
-            debugPrint('BLE Read pós-envio: $readStr');
-            final Map<String, dynamic> jsonMap = json.decode(readStr);
-            final savedPayload = BleControllerSavedPayload.fromJson(jsonMap);
-            if (!completer.isCompleted) completer.complete(savedPayload);
-          } catch (_) {}
-        });
-      }
+  /// How long the controller may take to join the Wi-Fi, register with the
+  /// API and answer `saved`.
+  static const wifiSetupTimeout = Duration(seconds: 45);
 
-      final result = await completer.future.timeout(
-        const Duration(seconds: 15),
-        onTimeout: () {
-          notificationSub?.cancel();
-          throw Exception(
-            'Timeout aguardando confirmação Wi-Fi da controladora.',
-          );
-        },
+  /// Envia SSID e senha do Wi-Fi pela sessão cifrada e aguarda a
+  /// controladora confirmar com `saved` (ela só confirma depois de testar o
+  /// Wi-Fi e se registrar na API). [onProgress] recebe textos de andamento
+  /// para a tela. Exige [openSecureSession] antes.
+  Future<BleControllerSavedPayload> sendWifiSetupAndConfirm({
+    required String wifiSsid,
+    required String wifiPassword,
+    void Function(String message)? onProgress,
+  }) async {
+    final channel = _channel;
+    if (channel == null || !channel.isOpen) {
+      throw const GgBleException(
+        'A sessão segura com a controladora não está aberta. '
+        'Refaça o pareamento.',
       );
+    }
 
-      await notificationSub.cancel();
+    final tracker = BleWifiSetupTracker(onProgress: onProgress);
+    Timer? timeoutTimer;
 
-      if (!result.isSaved) {
-        if (result.isMissingUserIdError) {
-          throw Exception(
-            'Não foi possível identificar o usuário autenticado.',
-          );
-        }
-        throw Exception(
-          'Wi-Fi rejeitado pela controladora. Verifique o SSID e a senha.',
-        );
-      }
+    // Replies are never logged: `saved` carries the controller's secrets.
+    // Only messages authenticated by the session reach the tracker.
+    final subscription = channel.messages.listen(
+      tracker.onMessage,
+      onError: (Object e) => tracker.fail(
+        e is GgBleException
+            ? e.message
+            : 'A conexão Bluetooth com a controladora caiu.',
+      ),
+    );
 
-      return result;
-    } on FormatException catch (e) {
-      throw Exception('Resposta JSON inválida da controladora: ${e.message}');
+    try {
+      await channel.send(
+        BleWifiSetupPayload(
+          wifiSsid: wifiSsid,
+          wifiPassword: wifiPassword,
+        ).toJson(),
+      );
+      onProgress?.call(bleSetupProgressMessage('connecting'));
+      timeoutTimer = Timer(wifiSetupTimeout, tracker.timeout);
+
+      return await tracker.result;
     } catch (e) {
       if (e is Exception) rethrow;
-      throw Exception('Erro na comunicação Wi-Fi com a controladora: $e');
+      throw Exception('Erro na comunicação Wi-Fi com a controladora.');
+    } finally {
+      timeoutTimer?.cancel();
+      tracker.dispose();
+      await subscription.cancel();
     }
   }
 
   /// Cancela o scan, desconecta e limpa todos os recursos em qualquer fluxo
   Future<void> disconnectAndCleanup() async {
     await stopScan();
+    await _channel?.close();
+    _channel = null;
     await _connectionSubscription?.cancel();
     _connectionSubscription = null;
     _connectedDeviceId = null;

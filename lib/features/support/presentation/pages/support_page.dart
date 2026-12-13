@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/device/device_metadata_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../help_categories.dart';
+import '../widgets/faq_tutorial_sections.dart';
 
 import 'package:ground_guard_app/core/routes/app_routes.dart';
 
@@ -81,6 +82,8 @@ class SupportPage extends StatelessWidget {
                   _buildCategoryCard(context, category),
               ],
             ),
+            const TutorialsSection(),
+            const FaqSection(),
             const SizedBox(height: 32),
             _buildTermsItem(context),
             const SizedBox(height: 32),

@@ -5,12 +5,24 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/status.dart' as status;
 import 'package:web_socket_channel/io.dart';
 import '../util/api_config.dart';
-import '../storage/secure_storage_service.dart';
+import '../network/token_refresher.dart';
+import '../storage/token_store.dart';
 import 'websocket_message.dart';
 
 enum WebSocketStatus { connecting, connected, disconnected, reconnecting }
 
 class WebSocketService {
+  /// Renews the session when the access token has expired. Shared with the
+  /// HTTP interceptor so both never renew at the same time.
+  final Future<RefreshOutcome> Function()? _refresh;
+  final TokenStore _store;
+
+  WebSocketService({
+    Future<RefreshOutcome> Function()? refresh,
+    TokenStore store = const SecureTokenStore(),
+  }) : _refresh = refresh,
+       _store = store;
+
   WebSocketChannel? _channel;
   final StreamController<WebSocketMessage> _messageController =
       StreamController<WebSocketMessage>.broadcast();
@@ -46,7 +58,29 @@ class WebSocketService {
     _reconnectTimer = null;
 
     try {
-      final token = await SecureStorageService.getAccessToken();
+      // The handshake is authenticated with the access token, which expires
+      // while the app is in background. Reconnecting forever with a dead
+      // token never works, so renew it first.
+      final refresh = _refresh;
+      final expiry = await _store.getAccessTokenExpiry();
+      final expired =
+          expiry != null &&
+          DateTime.now().isAfter(expiry.subtract(const Duration(seconds: 15)));
+      // Without a stored expiry (session from an older app version), assume
+      // an expired token after repeated handshake failures.
+      if (refresh != null &&
+          (expired || (expiry == null && _retryCount >= 2))) {
+        final outcome = await refresh();
+        if (outcome == RefreshOutcome.rejected) {
+          debugPrint('WebSocket: sessão encerrada, sem reconexão');
+          _isConnecting = false;
+          _shouldReconnect = false;
+          _statusController.add(WebSocketStatus.disconnected);
+          return;
+        }
+      }
+
+      final token = await _store.getAccessToken();
       if (token == null) {
         debugPrint('WebSocket: Erro - Token não encontrado');
         _isConnecting = false;
@@ -55,7 +89,8 @@ class WebSocketService {
         return;
       }
 
-      final baseUrl = ApiConfig.baseUrl.replaceAll('http', 'ws');
+      // Only the scheme: replaceAll would also rewrite "http" inside a host.
+      final baseUrl = ApiConfig.baseUrl.replaceFirst(RegExp('^http'), 'ws');
       final wsUrl = Uri.parse('$baseUrl/ws');
 
       debugPrint('WebSocket: Conectando em $wsUrl');

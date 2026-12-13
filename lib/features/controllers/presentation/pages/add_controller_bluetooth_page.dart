@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ground_guard_app/core/routes/app_routes.dart';
 import 'package:ground_guard_app/core/theme/app_colors.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../data/ble/gg_ble_protocol.dart';
+import '../../data/models/ble_wifi_setup_tracker.dart';
 import '../../data/datasources/ble_controller_service.dart';
 import '../../data/models/ble_controller_payloads.dart';
 import '../providers/controllers_provider.dart';
+import 'pairing_label_scanner_page.dart';
 
 enum BluetoothSetupStep {
   search,
@@ -42,14 +45,55 @@ class _AddControllerBluetoothPageState
   DiscoveredDevice? _selectedBleDevice;
   BleControllerReadyPayload? _readyPayload;
 
+  /// The pairing label of the controller being added. Pairing starts from
+  /// it: the app only talks to the controller that proves it owns this code.
+  PairingLabel? _label;
+  final TextEditingController _labelController = TextEditingController();
+
+  /// One automatic connection per scan: a failure must not loop.
+  bool _autoConnectTried = false;
+
+  /// Why the last Wi-Fi attempt failed, shown again once the app has
+  /// reconnected to the controller for a new attempt.
+  String? _lastSetupError;
+
   bool _isProcessing = false;
   String? _statusMessage;
   String? _errorMessage;
 
-  @override
-  void initState() {
-    super.initState();
+  Future<void> _scanLabel() async {
+    final raw = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const PairingLabelScannerPage()),
+    );
+    if (raw != null && mounted) _applyLabel(raw);
+  }
+
+  void _applyLabel(String raw) {
+    final label = PairingLabel.tryParse(raw);
+    if (label == null) {
+      setState(() {
+        _errorMessage =
+            'Código de pareamento inválido. Confira a etiqueta da '
+            'controladora (começa com GG1:).';
+      });
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    _labelController.clear();
+    setState(() => _label = label);
     _startPermissionAndScan();
+  }
+
+  void _forgetLabel() {
+    _scanSubscription?.cancel();
+    _bleService.stopScan();
+    setState(() {
+      _label = null;
+      _discoveredDevices.clear();
+      _statusMessage = null;
+      _errorMessage = null;
+    });
   }
 
   @override
@@ -57,6 +101,7 @@ class _AddControllerBluetoothPageState
     _wifiSsidController.dispose();
     _wifiPasswordController.dispose();
     _controllerNameController.dispose();
+    _labelController.dispose();
     _scanSubscription?.cancel();
     _bleService.disconnectAndCleanup();
     super.dispose();
@@ -82,9 +127,10 @@ class _AddControllerBluetoothPageState
     _startScan();
   }
 
-  void _startScan() {
+  void _startScan({bool keepError = false}) {
+    _autoConnectTried = false;
     setState(() {
-      _errorMessage = null;
+      if (!keepError) _errorMessage = null;
       _discoveredDevices.clear();
       _statusMessage = 'Procurando controladoras...';
     });
@@ -100,6 +146,13 @@ class _AddControllerBluetoothPageState
           _discoveredDevices.add(device);
         }
         setState(() {});
+        // The label says which controller we want: no need to pick it.
+        if (!_isProcessing &&
+            !_autoConnectTried &&
+            device.name == _label?.advertisedName) {
+          _autoConnectTried = true;
+          _selectAndConnectDevice(device);
+        }
       },
       onError: (error) {
         if (!mounted) return;
@@ -201,6 +254,17 @@ class _AddControllerBluetoothPageState
       setState(() => _statusMessage = 'Obtendo dados da controladora...');
       final readyPayload = await _bleService.readReadyPayload(device.id);
 
+      // Before anything secret is typed or sent, the device must prove it
+      // is the controller whose label was read.
+      if (mounted) {
+        setState(() => _statusMessage = 'Verificando a controladora...');
+      }
+      await _bleService.openSecureSession(
+        deviceId: device.id,
+        ready: readyPayload,
+        label: _label!,
+      );
+
       if (!mounted) return;
 
       setState(() {
@@ -209,6 +273,8 @@ class _AddControllerBluetoothPageState
         _isProcessing = false;
         _currentStep = BluetoothSetupStep.wifiConfig;
         _statusMessage = null;
+        _errorMessage = _lastSetupError;
+        _lastSetupError = null;
       });
     } catch (e) {
       await _bleService.disconnectAndCleanup();
@@ -217,8 +283,9 @@ class _AddControllerBluetoothPageState
       setState(() {
         _isProcessing = false;
         _currentStep = BluetoothSetupStep.search;
-        _errorMessage =
-            'Falha ao conectar à controladora: ${e.toString().replaceAll('Exception: ', '')}';
+        _errorMessage = e is GgBleException
+            ? e.message
+            : 'Falha ao conectar à controladora: ${e.toString().replaceAll('Exception: ', '')}';
       });
     }
   }
@@ -242,6 +309,14 @@ class _AddControllerBluetoothPageState
       return;
     }
 
+    final passwordError = validateWifiPassword(wifiPassword);
+    if (passwordError != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(passwordError)));
+      return;
+    }
+
     FocusScope.of(context).unfocus();
 
     setState(() {
@@ -257,10 +332,12 @@ class _AddControllerBluetoothPageState
       }
 
       // Envia credenciais Wi-Fi via BLE e aguarda "saved"
-      await _bleService.sendWifiSetupAndConfirm(
-        deviceId: _selectedBleDevice!.id,
+      final saved = await _bleService.sendWifiSetupAndConfirm(
         wifiSsid: wifiSsid,
         wifiPassword: wifiPassword,
+        onProgress: (message) {
+          if (mounted) setState(() => _statusMessage = message);
+        },
       );
 
       // Limpa a senha da memória imediatamente por segurança
@@ -279,6 +356,8 @@ class _AddControllerBluetoothPageState
             name: controllerName,
             firmwareVersion: _readyPayload!.firmwareVersion,
             firmwareBuild: _readyPayload!.firmwareBuild,
+            mqttPassword: saved.mqttPassword,
+            claimToken: saved.claimToken,
           );
 
       // Desconecta do BLE com sucesso
@@ -296,12 +375,18 @@ class _AddControllerBluetoothPageState
 
       if (!mounted) return;
 
+      final message =
+          'Erro no cadastro: ${e.toString().replaceAll('Exception: ', '')}';
+      // The encrypted session ended with the connection. Reconnect to the
+      // same controller (the label is kept) so the user can try again
+      // without starting over; what they typed stays in the form.
       setState(() {
         _isProcessing = false;
-        _currentStep = BluetoothSetupStep.wifiConfig;
-        _errorMessage =
-            'Erro no cadastro: ${e.toString().replaceAll('Exception: ', '')}';
+        _currentStep = BluetoothSetupStep.search;
+        _errorMessage = message;
+        _lastSetupError = message;
       });
+      _startScan(keepError: true);
     }
   }
 
@@ -479,6 +564,7 @@ class _AddControllerBluetoothPageState
   }
 
   Widget _buildSearchStep() {
+    if (_label == null) return _buildLabelStep();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -496,6 +582,21 @@ class _AddControllerBluetoothPageState
           style: TextStyle(color: Colors.grey, fontSize: 14),
         ),
         const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _isProcessing ? null : _forgetLabel,
+            icon: const Icon(
+              Icons.qr_code_2_rounded,
+              size: 18,
+              color: AppColors.primary,
+            ),
+            label: Text(
+              'Controladora ${_label!.deviceUid} · trocar código',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -598,6 +699,93 @@ class _AddControllerBluetoothPageState
                 ),
         ),
       ],
+    );
+  }
+
+  /// First step: the pairing code on the controller's label.
+  Widget _buildLabelStep() {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Código de pareamento',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1D3520),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Leia o QR code da etiqueta da controladora. Ele garante que o '
+            'app está falando com a sua controladora e protege a senha do '
+            'Wi-Fi durante o pareamento.',
+            style: TextStyle(color: Colors.grey, fontSize: 14),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton.icon(
+              onPressed: _scanLabel,
+              icon: const Icon(Icons.qr_code_scanner_rounded),
+              label: const Text(
+                'Ler QR code da etiqueta',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'OU DIGITE O CÓDIGO:',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _labelController,
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              hintText: 'GG1:XXXXXXXXXXXX:XXXXXXXXXXXXXXXXXXXXXXXXXX',
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+            ),
+            onSubmitted: _applyLabel,
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => _applyLabel(_labelController.text),
+              child: const Text(
+                'Continuar',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

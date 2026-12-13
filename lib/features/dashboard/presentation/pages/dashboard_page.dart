@@ -7,7 +7,6 @@ import '../../../controllers/data/models/controller_device_model.dart';
 import '../../../controllers/presentation/providers/controllers_provider.dart';
 import '../../../devices/presentation/providers/devices_provider.dart';
 import '../../../weather/presentation/providers/weather_provider.dart';
-import '../../../weather/data/models/rain_forecast_model.dart';
 import '../providers/statistics_provider.dart';
 import '../../data/models/statistics_model.dart';
 import '../../../irrigation/data/models/irrigation_history_model.dart';
@@ -466,7 +465,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         Icons.wb_sunny_outlined,
                         const Color(0xFFFDE9C2),
                       ),
-                      error: (_, __) => _buildFooterInfoCard(
+                      error: (_, _) => _buildFooterInfoCard(
                         'Próxima Chuva',
                         '--',
                         'Erro ao buscar',
@@ -747,7 +746,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   color: Color(0xFF1D3520),
                 ),
               ),
-              if (trailing != null) trailing,
+              ?trailing,
             ],
           ),
           child,
