@@ -37,7 +37,10 @@ class DeviceGroupsRemoteDataSourceImpl implements DeviceGroupsRemoteDataSource {
 
   @override
   Future<Map<String, dynamic>> renameGroup(String uuid, String name) async {
-    final response = await _dio.put('/device-groups/$uuid', data: {'name': name});
+    final response = await _dio.put(
+      '/device-groups/$uuid',
+      data: {'name': name},
+    );
     return response.data as Map<String, dynamic>;
   }
 
@@ -60,7 +63,10 @@ class DeviceGroupsRemoteDataSourceImpl implements DeviceGroupsRemoteDataSource {
     String uuid,
     Map<String, dynamic> data,
   ) async {
-    final response = await _dio.post('/device-groups/$uuid/schedules', data: data);
+    final response = await _dio.post(
+      '/device-groups/$uuid/schedules',
+      data: data,
+    );
     return response.data is List ? response.data as List<dynamic> : [];
   }
 
@@ -73,7 +79,10 @@ class DeviceGroupsRemoteDataSourceImpl implements DeviceGroupsRemoteDataSource {
   }
 
   @override
-  Future<Map<String, dynamic>> getStatistics(String uuid, {String? period}) async {
+  Future<Map<String, dynamic>> getStatistics(
+    String uuid, {
+    String? period,
+  }) async {
     final response = await _dio.get(
       '/device-groups/$uuid/statistics',
       queryParameters: period != null ? {'period': period} : null,

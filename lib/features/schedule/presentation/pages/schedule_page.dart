@@ -59,7 +59,7 @@ class SchedulePage extends ConsumerWidget {
                     '${_monthNames[now.month - 1]} ${now.year}',
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       letterSpacing: 1.2,
-                      color: AppColors.primary.withOpacity(0.7),
+                      color: AppColors.primary.withValues(alpha: 0.7),
                     ),
                   ),
                   GestureDetector(
@@ -208,7 +208,7 @@ class SchedulePage extends ConsumerWidget {
           'PRÓXIMAS REGAS',
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             letterSpacing: 1.2,
-            color: AppColors.primary.withOpacity(0.7),
+            color: AppColors.primary.withValues(alpha: 0.7),
           ),
         ),
         AppSpacing.vertical(15),
@@ -239,7 +239,7 @@ class SchedulePage extends ConsumerWidget {
           ),
           child: CustomPaint(
             painter: DottedBorderPainter(
-              color: AppColors.outline.withOpacity(0.5),
+              color: AppColors.outline.withValues(alpha: 0.5),
             ),
             child: Container(
               width: double.infinity,
@@ -317,7 +317,7 @@ class SchedulePage extends ConsumerWidget {
         boxShadow: [
           if (!isSelected)
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 5,
               offset: const Offset(0, 2),
             ),
@@ -330,7 +330,7 @@ class SchedulePage extends ConsumerWidget {
             day,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: isSelected
-                  ? Colors.white.withOpacity(0.7)
+                  ? Colors.white.withValues(alpha: 0.7)
                   : AppColors.outline,
               fontWeight: FontWeight.bold,
             ),
@@ -409,7 +409,7 @@ class ScheduleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(25),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -435,7 +435,7 @@ class ScheduleCard extends StatelessWidget {
                     Text(
                       schedule.startTime,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.primary.withOpacity(0.6),
+                        color: AppColors.primary.withValues(alpha: 0.6),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -454,7 +454,7 @@ class ScheduleCard extends StatelessWidget {
               Switch(
                 value: isActive,
                 onChanged: onToggle,
-                activeColor: Colors.white,
+                activeThumbColor: Colors.white,
                 activeTrackColor: AppColors.primary,
               ),
             ],

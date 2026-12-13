@@ -23,8 +23,7 @@ class TokenRefresher {
   Future<RefreshOutcome>? _inFlight;
 
   /// [dio] must not carry the auth interceptor (a 401 here must not recurse).
-  TokenRefresher(this._dio, {TokenStore store = const SecureTokenStore()})
-    : _store = store;
+  TokenRefresher(this._dio, {this._store = const SecureTokenStore()});
 
   Future<RefreshOutcome> refresh() {
     return _inFlight ??= _run().whenComplete(() => _inFlight = null);

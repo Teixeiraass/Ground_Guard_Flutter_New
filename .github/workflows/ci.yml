@@ -1,38 +1,40 @@
-name: Ground Guard CI
+name: ci
 
 on:
   push:
-    branches: [ main, master, develop ]
+    branches: [main, develop]
   pull_request:
-    branches: [ main, master, develop ]
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  verify:
+    name: Format, analyze and test
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      # Pinned: the same Flutter the team builds with, so CI doesn't start
+      # failing (or passing) because a new release came out.
+      - uses: subosito/flutter-action@v2
         with:
-          distribution: 'zulu'
-          java-version: '17'
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
+          flutter-version: "3.44.1"
+          channel: stable
           cache: true
 
-      - name: Install Dependencies
-        run: flutter pub get
+      - run: flutter pub get
 
-      - name: Check Format
-        run: dart format .
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test
 
-      - name: Analyze Project
-        run: flutter analyze
+      - name: Analyze
+        run: flutter analyze --fatal-infos
 
-      - name: Run Tests
-        run: flutter test
+      - name: Test
+        run: flutter test --coverage

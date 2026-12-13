@@ -17,11 +17,7 @@ class WebSocketService {
   final Future<RefreshOutcome> Function()? _refresh;
   final TokenStore _store;
 
-  WebSocketService({
-    Future<RefreshOutcome> Function()? refresh,
-    TokenStore store = const SecureTokenStore(),
-  }) : _refresh = refresh,
-       _store = store;
+  WebSocketService({this._refresh, this._store = const SecureTokenStore()});
 
   WebSocketChannel? _channel;
   final StreamController<WebSocketMessage> _messageController =

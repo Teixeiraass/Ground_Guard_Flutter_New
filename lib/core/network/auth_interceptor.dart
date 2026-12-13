@@ -24,9 +24,9 @@ class AuthInterceptor extends Interceptor {
   AuthInterceptor(
     this._dio,
     this._refresher, {
-    TokenStore store = const SecureTokenStore(),
+    this._store = const SecureTokenStore(),
     this.onUnauthorized,
-  }) : _store = store;
+  });
 
   @override
   Future<void> onRequest(

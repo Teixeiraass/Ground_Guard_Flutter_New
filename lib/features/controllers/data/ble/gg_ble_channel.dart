@@ -23,8 +23,8 @@ class GgBleChannel {
 
   GgBleChannel({
     required Stream<List<int>> notifications,
-    required Future<void> Function(List<int> chunk) write,
-  }) : _write = write {
+    required this._write,
+  }) {
     _subscription = notifications.listen(
       (chunk) {
         for (final message in _reader.add(chunk)) {

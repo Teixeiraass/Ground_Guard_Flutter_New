@@ -211,7 +211,7 @@ class ProfilePage extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.08),
+                    color: Colors.red.withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.logout_rounded, color: Colors.red),
@@ -375,8 +375,12 @@ class ProfilePage extends ConsumerWidget {
                                           ),
                                           decoration: BoxDecoration(
                                             color: controller.isOnline
-                                                ? Colors.green.withOpacity(0.1)
-                                                : Colors.grey.withOpacity(0.1),
+                                                ? Colors.green.withValues(
+                                                    alpha: 0.1,
+                                                  )
+                                                : Colors.grey.withValues(
+                                                    alpha: 0.1,
+                                                  ),
                                             borderRadius: BorderRadius.circular(
                                               8,
                                             ),
@@ -547,8 +551,8 @@ class ProfilePage extends ConsumerWidget {
                                     ),
                                     decoration: BoxDecoration(
                                       color: device.isOnline
-                                          ? Colors.green.withOpacity(0.1)
-                                          : Colors.grey.withOpacity(0.1),
+                                          ? Colors.green.withValues(alpha: 0.1)
+                                          : Colors.grey.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(

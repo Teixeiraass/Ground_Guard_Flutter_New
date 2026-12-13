@@ -222,12 +222,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       borderRadius: BorderRadius.circular(28),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.06),
+                          color: Colors.black.withValues(alpha: 0.06),
                           blurRadius: 18,
                           offset: const Offset(4, 8),
                         ),
                         BoxShadow(
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                           blurRadius: 12,
                           offset: const Offset(-4, -4),
                         ),
@@ -258,7 +258,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               color: AppColors.outline,
                             ),
                             filled: true,
-                            fillColor: Colors.white.withOpacity(0.8),
+                            fillColor: Colors.white.withValues(alpha: 0.8),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
                               borderSide: BorderSide.none,
@@ -323,7 +323,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               },
                             ),
                             filled: true,
-                            fillColor: Colors.white.withOpacity(0.8),
+                            fillColor: Colors.white.withValues(alpha: 0.8),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
                               borderSide: BorderSide.none,
@@ -508,7 +508,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             backgroundColor: Colors.transparent,
                             foregroundColor: const Color(0xFF173518),
                             side: BorderSide(
-                              color: const Color(0xFF173518).withOpacity(0.25),
+                              color: const Color(
+                                0xFF173518,
+                              ).withValues(alpha: 0.25),
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(999),

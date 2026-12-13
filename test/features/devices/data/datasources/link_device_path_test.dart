@@ -14,7 +14,13 @@ void main() {
         InterceptorsWrapper(
           onRequest: (o, h) {
             requests.add(o);
-            h.resolve(Response(requestOptions: o, statusCode: 200, data: <String, dynamic>{}));
+            h.resolve(
+              Response(
+                requestOptions: o,
+                statusCode: 200,
+                data: <String, dynamic>{},
+              ),
+            );
           },
         ),
       );

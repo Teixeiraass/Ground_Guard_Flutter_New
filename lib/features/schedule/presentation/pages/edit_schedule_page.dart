@@ -12,6 +12,7 @@ import 'package:ground_guard_app/features/schedule/presentation/providers/schedu
 
 class EditSchedulePage extends ConsumerStatefulWidget {
   final ScheduleModel? schedule;
+
   /// Quando informado (e [schedule] for null, ou seja, criação), a tela
   /// abre já em modo "Grupo" com esse grupo pré-selecionado.
   final String? presetGroupUuid;
@@ -147,7 +148,9 @@ class _EditSchedulePageState extends ConsumerState<EditSchedulePage> {
           .createSchedule(_selectedGroupUuid!, body);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$count agendamento(s) criados para o grupo.')),
+          SnackBar(
+            content: Text('$count agendamento(s) criados para o grupo.'),
+          ),
         );
         Navigator.pop(context);
       }
@@ -377,8 +380,7 @@ class _EditSchedulePageState extends ConsumerState<EditSchedulePage> {
                       label: 'Por duração',
                       icon: Icons.timer_outlined,
                       selected: _irrigationMode == 'DURATION',
-                      onTap: () =>
-                          setState(() => _irrigationMode = 'DURATION'),
+                      onTap: () => setState(() => _irrigationMode = 'DURATION'),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -387,8 +389,7 @@ class _EditSchedulePageState extends ConsumerState<EditSchedulePage> {
                       label: 'Por umidade',
                       icon: Icons.water_drop_outlined,
                       selected: _irrigationMode == 'HUMIDITY',
-                      onTap: () =>
-                          setState(() => _irrigationMode = 'HUMIDITY'),
+                      onTap: () => setState(() => _irrigationMode = 'HUMIDITY'),
                     ),
                   ),
                 ],
@@ -528,10 +529,7 @@ class _EditSchedulePageState extends ConsumerState<EditSchedulePage> {
         ),
         child: Column(
           children: [
-            Icon(
-              icon,
-              color: selected ? Colors.white : Colors.grey.shade600,
-            ),
+            Icon(icon, color: selected ? Colors.white : Colors.grey.shade600),
             const SizedBox(height: 6),
             Text(
               label,

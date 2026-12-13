@@ -60,11 +60,7 @@ class DeviceGroupsPage extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.workspaces_outline,
-              size: 52,
-              color: Colors.grey,
-            ),
+            const Icon(Icons.workspaces_outline, size: 52, color: Colors.grey),
             const SizedBox(height: 16),
             const Text(
               'Nenhum grupo criado',
@@ -209,7 +205,9 @@ class DeviceGroupsPage extends ConsumerWidget {
                         setState,
                       ),
                       loading: () => const Center(
-                        child: CircularProgressIndicator(color: AppColors.primary),
+                        child: CircularProgressIndicator(
+                          color: AppColors.primary,
+                        ),
                       ),
                       error: (err, _) => Center(child: Text('Erro: $err')),
                     ),

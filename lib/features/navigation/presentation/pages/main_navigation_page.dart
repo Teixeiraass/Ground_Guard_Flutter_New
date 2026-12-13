@@ -160,7 +160,7 @@ class _MainNavigationPageState extends ConsumerState<MainNavigationPage>
               borderRadius: BorderRadius.circular(30),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
+                  color: Colors.black.withValues(alpha: 0.08),
                   blurRadius: 24,
                   offset: const Offset(0, 8),
                 ),
@@ -175,10 +175,10 @@ class _MainNavigationPageState extends ConsumerState<MainNavigationPage>
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.62),
+                    color: Colors.white.withValues(alpha: 0.62),
                     borderRadius: BorderRadius.circular(30),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.6),
+                      color: Colors.white.withValues(alpha: 0.6),
                       width: 1,
                     ),
                   ),
@@ -228,7 +228,7 @@ class _MainNavigationPageState extends ConsumerState<MainNavigationPage>
 
   Widget _buildConnectionLostOverlay() {
     return Container(
-      color: Colors.black.withOpacity(0.7),
+      color: Colors.black.withValues(alpha: 0.7),
       width: double.infinity,
       height: double.infinity,
       child: Center(
@@ -296,8 +296,8 @@ class _MainNavigationPageState extends ConsumerState<MainNavigationPage>
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
-        splashColor: AppColors.primary.withOpacity(0.15),
-        highlightColor: AppColors.primary.withOpacity(0.08),
+        splashColor: AppColors.primary.withValues(alpha: 0.15),
+        highlightColor: AppColors.primary.withValues(alpha: 0.08),
         onTap: () {
           if (!selected) HapticFeedback.selectionClick();
           onTap(index);
@@ -313,7 +313,7 @@ class _MainNavigationPageState extends ConsumerState<MainNavigationPage>
             boxShadow: [
               if (selected)
                 BoxShadow(
-                  color: AppColors.primary.withOpacity(0.35),
+                  color: AppColors.primary.withValues(alpha: 0.35),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),

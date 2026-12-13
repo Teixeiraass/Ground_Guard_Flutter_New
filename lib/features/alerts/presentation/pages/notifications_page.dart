@@ -51,7 +51,7 @@ class NotificationsPage extends ConsumerWidget {
                         child: Text(
                           'Marcar todas como lidas',
                           style: TextStyle(
-                            color: AppColors.primary.withOpacity(0.8),
+                            color: AppColors.primary.withValues(alpha: 0.8),
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             decoration: TextDecoration.underline,
@@ -161,11 +161,11 @@ class NotificationsPage extends ConsumerWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
           border: isUnread
-              ? Border.all(color: AppColors.primary.withOpacity(0.3))
+              ? Border.all(color: AppColors.primary.withValues(alpha: 0.3))
               : null,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),

@@ -13,8 +13,8 @@ class ControllersRepositoryImpl implements ControllersRepository {
 
   ControllersRepositoryImpl(
     this._remoteDataSource, {
-    Duration claimRetryDelay = const Duration(seconds: 2),
-  }) : _claimRetryDelay = claimRetryDelay;
+    this._claimRetryDelay = const Duration(seconds: 2),
+  });
 
   @override
   Future<List<ControllerDeviceModel>> getControllers() async {

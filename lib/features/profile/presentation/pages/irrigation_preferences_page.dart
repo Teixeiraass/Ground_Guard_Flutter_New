@@ -145,7 +145,7 @@ class _IrrigationPreferencesPageState
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 letterSpacing: 1.1,
                 fontWeight: FontWeight.bold,
-                color: AppColors.primary.withOpacity(0.7),
+                color: AppColors.primary.withValues(alpha: 0.7),
               ),
             ),
           ],
@@ -181,7 +181,7 @@ class _IrrigationPreferencesPageState
                     side: BorderSide(
                       color: isSelected
                           ? AppColors.primary
-                          : AppColors.outline.withOpacity(0.2),
+                          : AppColors.outline.withValues(alpha: 0.2),
                     ),
                   ),
                   showCheckmark: false,
@@ -202,7 +202,7 @@ class _IrrigationPreferencesPageState
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -217,7 +217,7 @@ class _IrrigationPreferencesPageState
             child: Icon(
               Icons.water_drop_rounded,
               size: 140,
-              color: AppColors.primary.withOpacity(0.05),
+              color: AppColors.primary.withValues(alpha: 0.05),
             ),
           ),
           Padding(
@@ -377,7 +377,7 @@ class _IrrigationPreferencesPageState
               activeTrackColor: AppColors.primary,
               inactiveTrackColor: const Color(0xFFEEEEE9),
               thumbColor: AppColors.primary,
-              overlayColor: AppColors.primary.withOpacity(0.1),
+              overlayColor: AppColors.primary.withValues(alpha: 0.1),
               trackHeight: 6,
             ),
             child: Slider(
@@ -462,7 +462,7 @@ class _IrrigationPreferencesPageState
                     IrrigationPreferenceModel.fromJson(updated),
                   );
             },
-            activeColor: Colors.white,
+            activeThumbColor: Colors.white,
             activeTrackColor: AppColors.primary,
           ),
         ],

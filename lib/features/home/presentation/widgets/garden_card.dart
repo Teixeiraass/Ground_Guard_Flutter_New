@@ -132,7 +132,7 @@ class _GardenCardState extends State<GardenCard> {
                     onChanged: widget.onToggle == null || _pending != null
                         ? null
                         : _toggle,
-                    activeColor: Colors.white,
+                    activeThumbColor: Colors.white,
                     activeTrackColor: const Color(0xFF123E15),
                   ),
                 ),

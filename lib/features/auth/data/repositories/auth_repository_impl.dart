@@ -16,10 +16,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
   AuthRepositoryImpl(
     this._remoteDataSource, {
-    TokenStore store = const SecureTokenStore(),
-    TokenRefresher? refresher,
-  }) : _store = store,
-       _refresher = refresher;
+    this._store = const SecureTokenStore(),
+    this._refresher,
+  });
 
   Future<void> _saveLogin(LoginResponse response) async {
     await _store.saveSession(

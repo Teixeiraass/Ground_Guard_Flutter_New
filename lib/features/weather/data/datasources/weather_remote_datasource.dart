@@ -40,7 +40,8 @@ class WeatherRemoteDataSourceImpl implements WeatherRemoteDataSource {
     // usuário. Em vez de depender de um único provedor — o que faz essa
     // feature inteira cair por culpa de UM serviço externo — tenta um
     // segundo provedor HTTPS antes de desistir de verdade.
-    final city = await _tryGetCity(
+    final city =
+        await _tryGetCity(
           cleanDio,
           'https://ipapi.co/json/',
           (data) => data['city'],

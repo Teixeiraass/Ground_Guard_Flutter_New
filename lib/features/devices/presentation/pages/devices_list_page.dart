@@ -198,7 +198,7 @@ class DevicesListPage extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: const Color(0xFF173518).withOpacity(0.08),
+                color: const Color(0xFF173518).withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -416,7 +416,7 @@ class _ControllerCard extends ConsumerWidget {
               : Border.all(color: Colors.transparent),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -511,7 +511,7 @@ class _ControllerCard extends ConsumerWidget {
                 ),
                 Switch(
                   value: controller.isIrrigating,
-                  activeColor: const Color(0xFF173518),
+                  activeThumbColor: const Color(0xFF173518),
                   onChanged: (val) => _toggleControllerIrrigation(
                     context,
                     ref,
@@ -582,7 +582,7 @@ class _DeviceCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
