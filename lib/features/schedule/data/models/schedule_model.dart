@@ -9,7 +9,8 @@ class ScheduleModel {
   final int durationSeconds;
   final List<int> daysOfWeek; // Ex: [1,3,5] para Seg, Qua, Sex
   final String irrigationMode; // 'DURATION' ou 'HUMIDITY'
-  final int? moistureThreshold; // 1-100, obrigatório quando irrigationMode == 'HUMIDITY'
+  final int?
+  moistureThreshold; // 1-100, obrigatório quando irrigationMode == 'HUMIDITY'
 
   ScheduleModel({
     this.id,

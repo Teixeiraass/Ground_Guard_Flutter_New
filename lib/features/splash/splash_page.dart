@@ -50,12 +50,20 @@ class _SplashPageState extends ConsumerState<SplashPage> {
         if (mounted) {
           // Não aguarda o diálogo fechar: ele não fecha por design, e não
           // há mais nada pra fazer além de ficar bloqueado aqui.
-          showUpdateRequiredDialog(context, versionService, versionResult.storeUrl);
+          showUpdateRequiredDialog(
+            context,
+            versionService,
+            versionResult.storeUrl,
+          );
         }
         return;
       }
       if (versionResult.updateAvailable && mounted) {
-        await showUpdateAvailableDialog(context, versionService, versionResult.storeUrl);
+        await showUpdateAvailableDialog(
+          context,
+          versionService,
+          versionResult.storeUrl,
+        );
       }
     }
 

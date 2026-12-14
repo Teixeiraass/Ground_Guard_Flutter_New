@@ -1,14 +1,14 @@
+import 'dart:ui' as ui;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-import '../../../../components/adaptive_dropdown.dart';
+import '../../../../components/controller_picker_pill.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../controllers/data/models/controller_device_model.dart';
 import '../../../controllers/presentation/providers/controllers_provider.dart';
 import '../../../devices/data/models/device_model.dart';
 import '../../../devices/presentation/providers/devices_provider.dart';
@@ -181,38 +181,50 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
 
   @override
   Widget build(BuildContext context) {
-    final controllersAsync = ref.watch(controllersProvider);
     final selectedController = ref.watch(selectedControllerProvider);
     final devicesAsync = ref.watch(devicesProvider);
     final health = ref.watch(soilHealthProvider).valueOrNull;
 
+    final Widget body;
+    if (selectedController == null) {
+      body = const _CenteredMessage(
+        icon: Icons.developer_board_off_rounded,
+        title: 'Nenhuma controladora',
+        text: 'Cadastre uma controladora para ver seus sensores no mapa.',
+      );
+    } else {
+      body = devicesAsync.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+        error: (err, _) => _CenteredMessage(
+          icon: Icons.cloud_off_rounded,
+          title: 'Erro ao carregar sensores',
+          text: '$err',
+        ),
+        data: (devices) => _buildMap(selectedController.uuid, devices, health),
+      );
+    }
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F2),
-      body: Column(
+      backgroundColor: const Color(0xFFE8EAE3),
+      body: Stack(
         children: [
-          _buildHeader(controllersAsync, selectedController),
-          Expanded(
-            child: selectedController == null
-                ? const _CenteredMessage(
-                    icon: Icons.developer_board_off_rounded,
-                    title: 'Nenhuma controladora',
-                    text:
-                        'Cadastre uma controladora para ver seus sensores no mapa.',
-                  )
-                : devicesAsync.when(
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    error: (err, _) => _CenteredMessage(
-                      icon: Icons.cloud_off_rounded,
-                      title: 'Erro ao carregar sensores',
-                      text: '$err',
-                    ),
-                    data: (devices) =>
-                        _buildMap(selectedController.uuid, devices, health),
-                  ),
+          Positioned.fill(child: body),
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 12,
+            left: 16,
+            right: 80,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ControllerPickerPill(
+                label: 'MAPA DA CONTROLADORA',
+                onChanged: () => setState(() {
+                  _placing = null;
+                  _userMovedMap = false;
+                }),
+              ),
+            ),
           ),
         ],
       ),
@@ -240,7 +252,7 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
                 ? null
                 : CameraFit.coordinates(
                     coordinates: points,
-                    padding: const EdgeInsets.fromLTRB(60, 140, 60, 260),
+                    padding: const EdgeInsets.fromLTRB(70, 200, 70, 320),
                     maxZoom: 18,
                   ),
             maxZoom: 20,
@@ -273,8 +285,8 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
                 for (final device in located)
                   Marker(
                     point: LatLng(device.latitude!, device.longitude!),
-                    width: 72,
-                    height: 72,
+                    width: 170,
+                    height: 66,
                     alignment: Alignment.topCenter,
                     child: _SensorPin(
                       device: device,
@@ -288,60 +300,69 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
           ],
         ),
         Positioned(
-          top: 12,
-          right: 12,
-          child: Column(
+          top: MediaQuery.of(context).padding.top + 12,
+          right: 16,
+          child: _MapControls(
             children: [
-              _MapButton(
+              _MapControl(
                 icon: _satellite
                     ? Icons.map_outlined
                     : Icons.satellite_alt_rounded,
                 tooltip: _satellite ? 'Mapa' : 'Satélite',
                 onTap: () => setState(() => _satellite = !_satellite),
               ),
-              const SizedBox(height: 10),
-              _MapButton(
-                icon: Icons.my_location_rounded,
+              _MapControl(
+                icon: Icons.near_me_rounded,
                 tooltip: 'Minha localização',
                 loading: _locating && _placing == null,
                 onTap: _goToMyLocation,
               ),
-              if (located.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _MapButton(
+              if (located.isNotEmpty)
+                _MapControl(
                   icon: Icons.fit_screen_rounded,
                   tooltip: 'Ver todos os sensores',
                   onTap: _fitAll,
                 ),
-              ],
             ],
           ),
         ),
+        if (located.isNotEmpty && _placing == null)
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 78,
+            left: 16,
+            child: const _Legend(),
+          ),
         Positioned(
           left: 16,
           right: 16,
-          bottom: AppSpacing.bottomNavClearance - 10,
+          bottom: MediaQuery.of(context).padding.bottom + 12,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               _Attribution(satellite: _satellite),
-              const SizedBox(height: 6),
-              _placing != null
-                  ? _PlacingPanel(
-                      device: _placing!,
-                      saving: _saving,
-                      locating: _locating,
-                      onUseMyLocation: _placeAtMyLocation,
-                      onCancel: () => setState(() => _placing = null),
-                    )
-                  : _SummaryPanel(
-                      devices: devices,
-                      onPlace: () => _showPlaceSheet(devices),
-                      onAddSensor: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.addDeviceQrCode,
+              const SizedBox(height: 8),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: _placing != null
+                    ? _PlacingPanel(
+                        key: const ValueKey('placing'),
+                        device: _placing!,
+                        saving: _saving,
+                        locating: _locating,
+                        onUseMyLocation: _placeAtMyLocation,
+                        onCancel: () => setState(() => _placing = null),
+                      )
+                    : _SummaryPanel(
+                        key: const ValueKey('summary'),
+                        devices: devices,
+                        health: health,
+                        onPlace: () => _showPlaceSheet(devices),
+                        onAddSensor: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.addDeviceQrCode,
+                        ),
                       ),
-                    ),
+              ),
             ],
           ),
         ),
@@ -452,7 +473,7 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: color.withOpacity(0.12),
+                      color: color.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(sensorStateIcon(state), color: color),
@@ -549,88 +570,6 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
       ),
     );
   }
-
-  Widget _buildHeader(
-    AsyncValue<List<ControllerDeviceModel>> controllersAsync,
-    ControllerDeviceModel? selectedController,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      color: Colors.white,
-      child: SafeArea(
-        bottom: false,
-        child: Row(
-          children: [
-            const Icon(Icons.developer_board_rounded, color: AppColors.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'MAPA DOS SENSORES',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  Text(
-                    selectedController?.name ?? 'Nenhuma controladora',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: Color(0xFF1D3520),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            controllersAsync.when(
-              data: (controllers) => AdaptiveDropdown(
-                value: selectedController?.uuid,
-                title: 'Selecione a controladora',
-                icon: const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  color: AppColors.primary,
-                ),
-                itemTextStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-                padding: EdgeInsets.zero,
-                itemMaxWidth: 120,
-                items: controllers
-                    .map(
-                      (c) => AdaptiveDropdownItem(value: c.uuid, label: c.name),
-                    )
-                    .toList(),
-                onChanged: (uuid) {
-                  if (uuid == null) return;
-                  final newlySelected = controllers
-                      .where((c) => c.uuid == uuid)
-                      .firstOrNull;
-                  if (newlySelected == null) return;
-                  setState(() {
-                    _placing = null;
-                    _userMovedMap = false;
-                  });
-                  ref.read(selectedControllerProvider.notifier).state =
-                      newlySelected;
-                },
-              ),
-              loading: () => const SizedBox.shrink(),
-              error: (_, _) => const SizedBox.shrink(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 String _fallbackState(DeviceModel device) {
@@ -643,6 +582,10 @@ String _fallbackState(DeviceModel device) {
   return 'OK';
 }
 
+const _ink = Color(0xFF1D3520);
+
+/// Callout pin: a capsule with the reading and the name, pointing at the
+/// sensor's position (the tip sits on the coordinate).
 class _SensorPin extends StatelessWidget {
   final DeviceModel device;
   final SensorHealthModel? sensorHealth;
@@ -663,62 +606,109 @@ class _SensorPin extends StatelessWidget {
     final showValue =
         device.soilMoisture != null &&
         (state == 'OK' || state == 'DRY' || state == 'WET');
+    final bg = highlighted ? AppColors.primary : Colors.white;
+    final fg = highlighted ? Colors.white : _ink;
 
     return GestureDetector(
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: highlighted ? 52 : 46,
-            height: highlighted ? 52 : 46,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.25),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: showValue
-                ? Text(
-                    '${device.soilMoisture}%',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.28),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    height: 30,
+                    constraints: const BoxConstraints(minWidth: 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                  )
-                : Icon(sensorStateIcon(state), color: Colors.white, size: 20),
-          ),
-          const SizedBox(height: 3),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.9),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              device.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1D3520),
+                    alignment: Alignment.center,
+                    child: showValue
+                        ? Text(
+                            '${device.soilMoisture}%',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          )
+                        : Icon(
+                            sensorStateIcon(state),
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      device.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+            CustomPaint(size: const Size(14, 8), painter: _PointerPainter(bg)),
+            const SizedBox(height: 2),
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+class _PointerPainter extends CustomPainter {
+  final Color color;
+  const _PointerPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      ui.Path()
+        ..moveTo(0, 0)
+        ..lineTo(size.width, 0)
+        ..lineTo(size.width / 2, size.height)
+        ..close(),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PointerPainter old) => old.color != color;
 }
 
 class _MyLocationDot extends StatelessWidget {
@@ -733,7 +723,7 @@ class _MyLocationDot extends StatelessWidget {
         border: Border.all(color: Colors.white, width: 3),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E88E5).withOpacity(0.4),
+            color: const Color(0xFF1E88E5).withValues(alpha: 0.4),
             blurRadius: 10,
             spreadRadius: 4,
           ),
@@ -743,13 +733,41 @@ class _MyLocationDot extends StatelessWidget {
   }
 }
 
-class _MapButton extends StatelessWidget {
+/// Map controls grouped in one floating card, separated by hairlines.
+class _MapControls extends StatelessWidget {
+  final List<Widget> children;
+
+  const _MapControls({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return _Frosted(
+      radius: 18,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Container(
+                width: 28,
+                height: 1,
+                color: Colors.black.withValues(alpha: 0.08),
+              ),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MapControl extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
   final bool loading;
 
-  const _MapButton({
+  const _MapControl({
     required this.icon,
     required this.tooltip,
     required this.onTap,
@@ -760,31 +778,102 @@ class _MapButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: Colors.white,
-        shape: const CircleBorder(),
-        elevation: 3,
-        shadowColor: Colors.black26,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: loading ? null : onTap,
-          child: SizedBox(
-            width: 46,
-            height: 46,
-            child: loading
-                ? const Padding(
-                    padding: EdgeInsets.all(13),
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.primary,
-                    ),
-                  )
-                : Icon(icon, color: AppColors.primary),
+      child: InkWell(
+        onTap: loading ? null : onTap,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: loading
+              ? const Padding(
+                  padding: EdgeInsets.all(15),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.primary,
+                  ),
+                )
+              : Icon(icon, size: 22, color: AppColors.primary),
+        ),
+      ),
+    );
+  }
+}
+
+/// White frosted surface used by every floating element on the map.
+class _Frosted extends StatelessWidget {
+  final Widget child;
+  final double radius;
+
+  const _Frosted({required this.child, this.radius = 22});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Material(
+            color: Colors.white.withValues(alpha: 0.9),
+            child: child,
           ),
         ),
       ),
     );
   }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Frosted(
+      radius: 999,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final s in const ['OK', 'DRY', 'WET', 'OFFLINE']) ...[
+              if (s != 'OK') const SizedBox(width: 10),
+              _Dot(color: sensorStateColor(s)),
+              const SizedBox(width: 5),
+              Text(
+                s == 'OK' ? 'Ideal' : sensorStateLabel(s),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: _ink,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  final Color color;
+  const _Dot({required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 8,
+    height: 8,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
 }
 
 class _Attribution extends StatelessWidget {
@@ -795,16 +884,16 @@ class _Attribution extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.8),
-        borderRadius: BorderRadius.circular(4),
+        color: Colors.white.withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         satellite
             ? 'Imagens © Esri, Maxar, Earthstar Geographics'
             : '© OpenStreetMap',
-        style: const TextStyle(fontSize: 10, color: Color(0xFF424840)),
+        style: const TextStyle(fontSize: 9.5, color: Color(0xFF424840)),
       ),
     );
   }
@@ -817,32 +906,26 @@ class _PanelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.12),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+      child: _Frosted(
+        radius: 26,
+        child: Padding(padding: const EdgeInsets.all(16), child: child),
       ),
-      child: child,
     );
   }
 }
 
 class _SummaryPanel extends StatelessWidget {
   final List<DeviceModel> devices;
+  final SoilHealthModel? health;
   final VoidCallback onPlace;
   final VoidCallback onAddSensor;
 
   const _SummaryPanel({
+    super.key,
     required this.devices,
+    required this.health,
     required this.onPlace,
     required this.onAddSensor,
   });
@@ -853,19 +936,32 @@ class _SummaryPanel extends StatelessWidget {
       return _PanelCard(
         child: Row(
           children: [
+            const _PanelIcon(icon: Icons.sensors_rounded),
+            const SizedBox(width: 12),
             const Expanded(
-              child: Text(
-                'Nenhum sensor nesta controladora ainda.',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF1D3520),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Nenhum sensor ainda',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: _ink,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Adicione um sensor para vê-lo aqui.',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.outline),
+                  ),
+                ],
               ),
             ),
-            FilledButton(
-              onPressed: onAddSensor,
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-              child: const Text('Adicionar'),
+            _PillButton(
+              icon: Icons.add_rounded,
+              label: 'Adicionar',
+              onTap: onAddSensor,
             ),
           ],
         ),
@@ -875,49 +971,172 @@ class _SummaryPanel extends StatelessWidget {
     final placed = devices.where((d) => d.hasLocation).length;
     final missing = devices.length - placed;
 
+    final counts = <String, int>{};
+    for (final d in devices) {
+      final state = health?.sensor(d.uuid)?.state ?? _fallbackState(d);
+      final key = switch (state) {
+        'OK' || 'DRY' || 'WET' => state,
+        _ => 'OFFLINE',
+      };
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+
     return _PanelCard(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$placed de ${devices.length} no mapa',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1D3520),
+          Row(
+            children: [
+              _PanelIcon(
+                icon: missing == 0
+                    ? Icons.where_to_vote_rounded
+                    : Icons.add_location_alt_rounded,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$placed de ${devices.length} sensores no mapa',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      missing == 0
+                          ? 'Toque em um sensor para ver detalhes.'
+                          : missing == 1
+                          ? '1 sensor ainda sem posição.'
+                          : '$missing sensores ainda sem posição.',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.outline,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (missing == 0)
+                IconButton(
+                  tooltip: 'Reposicionar',
+                  onPressed: onPlace,
+                  icon: const Icon(
+                    Icons.edit_location_alt_rounded,
+                    color: AppColors.primary,
                   ),
                 ),
-                Text(
-                  missing == 0
-                      ? 'Toque em um sensor para ver detalhes.'
-                      : missing == 1
-                      ? '1 sensor ainda sem posição.'
-                      : '$missing sensores ainda sem posição.',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.outline,
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
-          const SizedBox(width: 12),
-          FilledButton.icon(
-            onPressed: onPlace,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final s in const ['OK', 'DRY', 'WET', 'OFFLINE'])
+                if ((counts[s] ?? 0) > 0)
+                  _CountChip(state: s, count: counts[s]!),
+            ],
+          ),
+          if (missing > 0) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: _PillButton(
+                icon: Icons.push_pin_rounded,
+                label: missing == 1
+                    ? 'Posicionar sensor'
+                    : 'Posicionar sensores',
+                onTap: onPlace,
               ),
             ),
-            icon: const Icon(Icons.add_location_alt_rounded, size: 20),
-            label: const Text('Posicionar'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CountChip extends StatelessWidget {
+  final String state;
+  final int count;
+
+  const _CountChip({required this.state, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = sensorStateColor(state);
+    final label = state == 'OK'
+        ? 'ideal'
+        : sensorStateLabel(state).toLowerCase();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _Dot(color: color),
+          const SizedBox(width: 6),
+          Text(
+            '$count $label',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color.lerp(color, Colors.black, 0.25),
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PanelIcon extends StatelessWidget {
+  final IconData icon;
+  const _PanelIcon({required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: AppColors.mintAccent.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(icon, color: AppColors.primary, size: 22),
+    );
+  }
+}
+
+class _PillButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  const _PillButton({required this.icon, required this.label, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.icon(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+      ),
+      icon: Icon(icon, size: 18),
+      label: Text(label),
     );
   }
 }
@@ -930,6 +1149,7 @@ class _PlacingPanel extends StatelessWidget {
   final VoidCallback onCancel;
 
   const _PlacingPanel({
+    super.key,
     required this.device,
     required this.saving,
     required this.locating,

@@ -29,7 +29,11 @@ class DeviceGroupDetailPage extends ConsumerWidget {
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'rename') {
-                _showRenameDialog(context, ref, detailAsync.valueOrNull?.group.name ?? '');
+                _showRenameDialog(
+                  context,
+                  ref,
+                  detailAsync.valueOrNull?.group.name ?? '',
+                );
               } else if (value == 'delete') {
                 _showDeleteDialog(context, ref);
               }
@@ -43,8 +47,9 @@ class DeviceGroupDetailPage extends ConsumerWidget {
       ),
       body: detailAsync.when(
         data: (detail) => RefreshIndicator(
-          onRefresh: () =>
-              ref.read(deviceGroupDetailProvider(groupUuid).notifier).fetchDetail(),
+          onRefresh: () => ref
+              .read(deviceGroupDetailProvider(groupUuid).notifier)
+              .fetchDetail(),
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
@@ -55,7 +60,10 @@ class DeviceGroupDetailPage extends ConsumerWidget {
                       onPressed: detail.devices.isEmpty
                           ? null
                           : () => _triggerIrrigation(context, ref, 'START'),
-                      icon: const Icon(Icons.water_drop_rounded, color: Colors.white),
+                      icon: const Icon(
+                        Icons.water_drop_rounded,
+                        color: Colors.white,
+                      ),
                       label: const Text(
                         'Irrigar Grupo',
                         style: TextStyle(color: Colors.white),
@@ -72,7 +80,10 @@ class DeviceGroupDetailPage extends ConsumerWidget {
                       onPressed: detail.devices.isEmpty
                           ? null
                           : () => _triggerIrrigation(context, ref, 'STOP'),
-                      icon: const Icon(Icons.stop_circle_outlined, color: Colors.white),
+                      icon: const Icon(
+                        Icons.stop_circle_outlined,
+                        color: Colors.white,
+                      ),
                       label: const Text(
                         'Parar Grupo',
                         style: TextStyle(color: Colors.white),
@@ -90,7 +101,8 @@ class DeviceGroupDetailPage extends ConsumerWidget {
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => EditSchedulePage(presetGroupUuid: groupUuid),
+                    builder: (_) =>
+                        EditSchedulePage(presetGroupUuid: groupUuid),
                   ),
                 ),
                 icon: const Icon(Icons.schedule_rounded),
@@ -115,7 +127,8 @@ class DeviceGroupDetailPage extends ConsumerWidget {
                     ),
                   ),
                   TextButton.icon(
-                    onPressed: () => _showAddDeviceModal(context, ref, detail.devices),
+                    onPressed: () =>
+                        _showAddDeviceModal(context, ref, detail.devices),
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Adicionar'),
                   ),
@@ -171,7 +184,9 @@ class DeviceGroupDetailPage extends ConsumerWidget {
                 children: [
                   Expanded(child: _buildMoistureCard(stats)),
                   const SizedBox(width: 12),
-                  Expanded(child: _buildConsumptionCard(stats.waterConsumption)),
+                  Expanded(
+                    child: _buildConsumptionCard(stats.waterConsumption),
+                  ),
                 ],
               ),
               if (stats.irrigationHistory.isNotEmpty) ...[
@@ -222,7 +237,8 @@ class DeviceGroupDetailPage extends ConsumerWidget {
             'Umidade média',
             style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
           ),
-          if (stats.minSoilMoisture != null && stats.maxSoilMoisture != null) ...[
+          if (stats.minSoilMoisture != null &&
+              stats.maxSoilMoisture != null) ...[
             const SizedBox(height: 4),
             Text(
               'mín ${stats.minSoilMoisture}% · máx ${stats.maxSoilMoisture}%',
@@ -265,7 +281,9 @@ class DeviceGroupDetailPage extends ConsumerWidget {
             Row(
               children: [
                 Icon(
-                  isUp ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+                  isUp
+                      ? Icons.arrow_upward_rounded
+                      : Icons.arrow_downward_rounded,
                   size: 12,
                   color: isUp ? Colors.orange : Colors.green,
                 ),
@@ -301,9 +319,7 @@ class DeviceGroupDetailPage extends ConsumerWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              started != null
-                  ? DateFormat('dd/MM HH:mm').format(started)
-                  : '-',
+              started != null ? DateFormat('dd/MM HH:mm').format(started) : '-',
               style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
             ),
           ),
@@ -316,7 +332,11 @@ class DeviceGroupDetailPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildDeviceTile(BuildContext context, WidgetRef ref, DeviceModel device) {
+  Widget _buildDeviceTile(
+    BuildContext context,
+    WidgetRef ref,
+    DeviceModel device,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -335,7 +355,10 @@ class DeviceGroupDetailPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(device.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  device.name,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
                 Text(
                   '${device.soilMoisture ?? "-"}% umidade · ${device.isOnline ? "Online" : "Offline"}',
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
@@ -387,7 +410,11 @@ class DeviceGroupDetailPage extends ConsumerWidget {
     }
   }
 
-  void _showRenameDialog(BuildContext context, WidgetRef ref, String currentName) {
+  void _showRenameDialog(
+    BuildContext context,
+    WidgetRef ref,
+    String currentName,
+  ) {
     final controller = TextEditingController(text: currentName);
     showDialog(
       context: context,
@@ -403,7 +430,9 @@ class DeviceGroupDetailPage extends ConsumerWidget {
             onPressed: () {
               final name = controller.text.trim();
               if (name.isNotEmpty) {
-                ref.read(deviceGroupDetailProvider(groupUuid).notifier).rename(name);
+                ref
+                    .read(deviceGroupDetailProvider(groupUuid).notifier)
+                    .rename(name);
               }
               Navigator.pop(context);
             },
@@ -429,7 +458,9 @@ class DeviceGroupDetailPage extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () async {
-              await ref.read(deviceGroupsProvider.notifier).deleteGroup(groupUuid);
+              await ref
+                  .read(deviceGroupsProvider.notifier)
+                  .deleteGroup(groupUuid);
               if (context.mounted) {
                 Navigator.pop(context);
                 Navigator.pop(context);
@@ -494,16 +525,24 @@ class DeviceGroupDetailPage extends ConsumerWidget {
                             trailing: const Icon(Icons.add_circle_outline),
                             onTap: () async {
                               await ref
-                                  .read(deviceGroupDetailProvider(groupUuid).notifier)
+                                  .read(
+                                    deviceGroupDetailProvider(
+                                      groupUuid,
+                                    ).notifier,
+                                  )
                                   .assignDevice(device.uuid);
-                              if (modalContext.mounted) Navigator.pop(modalContext);
+                              if (modalContext.mounted) {
+                                Navigator.pop(modalContext);
+                              }
                             },
                           );
                         },
                       );
                     },
                     loading: () => const Center(
-                      child: CircularProgressIndicator(color: AppColors.primary),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
                     ),
                     error: (err, _) => Center(child: Text('Erro: $err')),
                   ),

@@ -13,40 +13,41 @@ final deviceGroupsRemoteDataSourceProvider =
       return DeviceGroupsRemoteDataSourceImpl(dio);
     });
 
-final deviceGroupsRepositoryProvider = Provider<DeviceGroupsRepository>((
-  ref,
-) {
+final deviceGroupsRepositoryProvider = Provider<DeviceGroupsRepository>((ref) {
   final remoteDataSource = ref.watch(deviceGroupsRemoteDataSourceProvider);
   return DeviceGroupsRepositoryImpl(remoteDataSource);
 });
 
 final deviceGroupsProvider =
-    StateNotifierProvider<DeviceGroupsNotifier, AsyncValue<List<DeviceGroupModel>>>((
-      ref,
-    ) {
+    StateNotifierProvider<
+      DeviceGroupsNotifier,
+      AsyncValue<List<DeviceGroupModel>>
+    >((ref) {
       final repository = ref.watch(deviceGroupsRepositoryProvider);
       return DeviceGroupsNotifier(repository);
     });
 
-final deviceGroupDetailProvider = StateNotifierProvider.family<
-  DeviceGroupDetailNotifier,
-  AsyncValue<DeviceGroupDetailModel>,
-  String
->((ref, groupUuid) {
-  final repository = ref.watch(deviceGroupsRepositoryProvider);
-  return DeviceGroupDetailNotifier(repository, groupUuid);
-});
+final deviceGroupDetailProvider =
+    StateNotifierProvider.family<
+      DeviceGroupDetailNotifier,
+      AsyncValue<DeviceGroupDetailModel>,
+      String
+    >((ref, groupUuid) {
+      final repository = ref.watch(deviceGroupsRepositoryProvider);
+      return DeviceGroupDetailNotifier(repository, groupUuid);
+    });
 
 /// Estatísticas agregadas do grupo (consumo de água, histórico, resumo de
 /// umidade). `period` aceita "day"/"week"/"month"; `null` usa o default do
 /// backend ("week").
-final deviceGroupStatisticsProvider = FutureProvider.autoDispose.family<
-  DeviceGroupStatisticsModel,
-  ({String groupUuid, String? period})
->((ref, params) {
-  final repository = ref.watch(deviceGroupsRepositoryProvider);
-  return repository.getStatistics(params.groupUuid, period: params.period);
-});
+final deviceGroupStatisticsProvider = FutureProvider.autoDispose
+    .family<DeviceGroupStatisticsModel, ({String groupUuid, String? period})>((
+      ref,
+      params,
+    ) {
+      final repository = ref.watch(deviceGroupsRepositoryProvider);
+      return repository.getStatistics(params.groupUuid, period: params.period);
+    });
 
 class DeviceGroupsNotifier
     extends StateNotifier<AsyncValue<List<DeviceGroupModel>>> {

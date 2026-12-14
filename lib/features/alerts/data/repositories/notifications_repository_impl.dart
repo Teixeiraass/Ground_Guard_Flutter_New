@@ -68,4 +68,13 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
       throw ApiException.fromDioError(e);
     }
   }
+
+  @override
+  Future<void> unregisterPushToken(String token) async {
+    try {
+      await _remoteDataSource.unregisterPushToken(token);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
 }

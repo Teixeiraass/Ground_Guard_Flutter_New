@@ -12,9 +12,12 @@ abstract class ControllersRepository {
     required String firmwareVersion,
     required String firmwareBuild,
   });
-  Future<ControllerDeviceModel> claimController(String deviceUid);
+  Future<ControllerDeviceModel> claimController(
+    String deviceUid, {
+    required String mqttPassword,
+    required String claimToken,
+  });
   Future<ControllerDeviceModel> triggerPairing(String deviceUid);
   Future<void> updateControllerName(String uuid, String name);
-  Future<void> deleteController(String uuid);
-  Future<void> sendControllerCommand(String uuid, String action);
+  Future<void> unlinkController(String uuid);
 }

@@ -11,6 +11,8 @@ import '../../data/datasources/controllers_remote_datasource.dart';
 import '../../data/models/controller_device_model.dart';
 import '../../data/repositories/controllers_repository_impl.dart';
 import '../../domain/repositories/controllers_repository.dart';
+import '../../../devices/presentation/providers/devices_provider.dart';
+import '../../../irrigation/presentation/providers/irrigation_provider.dart';
 
 final controllersRemoteDataSourceProvider =
     Provider<ControllersRemoteDataSource>((ref) {
@@ -181,7 +183,17 @@ class ControllersNotifier
     required String name,
     required String firmwareVersion,
     required String firmwareBuild,
+    String? mqttPassword,
+    String? claimToken,
   }) async {
+    // Firmware antigo não manda as credenciais pelo Bluetooth. Sem elas a
+    // API recusa o vínculo, então nem registra: avisa o que fazer.
+    if (mqttPassword == null || claimToken == null) {
+      throw Exception(
+        'O firmware desta controladora é antigo e não suporta o pareamento '
+        'seguro. Atualize o firmware da controladora e tente de novo.',
+      );
+    }
     try {
       await _repository.registerBleController(
         deviceUid: deviceUid,
@@ -190,7 +202,14 @@ class ControllersNotifier
         firmwareBuild: firmwareBuild,
       );
 
-      final claimedController = await _repository.claimController(deviceUid);
+      // O claim leva o que a controladora gerou e mandou via BLE: o token
+      // que prova a posse do aparelho e a senha do broker MQTT. Só quem
+      // esteve ao lado dela no pareamento tem os dois.
+      final claimedController = await _repository.claimController(
+        deviceUid,
+        mqttPassword: mqttPassword,
+        claimToken: claimToken,
+      );
 
       // O claim já confirma (com o objeto retornado pela própria API) que
       // este usuário tem pelo menos uma controladora. Atualiza o estado
@@ -235,21 +254,47 @@ class ControllersNotifier
     }
   }
 
-  Future<void> deleteController(String uuid) async {
-    try {
-      await _repository.deleteController(uuid);
-      await fetchControllers();
-    } catch (e) {
-      rethrow;
+  /// Removes the controller from this account (the device itself keeps
+  /// working and can be claimed again).
+  Future<void> unlinkController(String uuid) async {
+    await _repository.unlinkController(uuid);
+    if (_ref.read(selectedControllerProvider)?.uuid == uuid) {
+      _ref.read(selectedControllerProvider.notifier).state = null;
     }
+    await fetchControllers();
   }
 
-  Future<void> toggleIrrigation(String uuid, bool start) async {
-    try {
-      await _repository.sendControllerCommand(uuid, start ? 'START' : 'STOP');
-      await fetchControllers();
-    } catch (e) {
-      rethrow;
+  /// Irrigation is commanded per sensor zone, so "the whole controller" means
+  /// every sensor linked to it. START only goes to online sensors; STOP goes
+  /// to all so nothing keeps watering. Returns how many zones accepted it.
+  Future<int> toggleIrrigation(String uuid, bool start) async {
+    final devices = await _ref
+        .read(devicesRepositoryProvider)
+        .getDevicesList(controllerUuid: uuid);
+    final targets = start ? devices.where((d) => d.isOnline).toList() : devices;
+    if (targets.isEmpty) {
+      throw Exception(
+        devices.isEmpty
+            ? 'Esta controladora ainda não tem sensores.'
+            : 'Nenhum sensor online para irrigar agora.',
+      );
     }
+
+    final irrigation = _ref.read(irrigationRepositoryProvider);
+    final action = start ? 'START' : 'STOP';
+    final results = await Future.wait(
+      targets.map(
+        (d) => irrigation
+            .sendCommand(d.uuid, action)
+            .then((_) => true)
+            .catchError((Object _) => false),
+      ),
+    );
+    final accepted = results.where((ok) => ok).length;
+    if (accepted == 0) {
+      throw Exception('Não foi possível enviar o comando de irrigação.');
+    }
+    await fetchControllers();
+    return accepted;
   }
 }

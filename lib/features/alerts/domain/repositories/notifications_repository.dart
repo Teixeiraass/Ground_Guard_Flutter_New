@@ -8,4 +8,5 @@ abstract class NotificationsRepository {
   Future<List<NotificationPreferenceModel>> getPreferences();
   Future<void> updatePreference(String type, bool enabled);
   Future<void> registerPushToken(String token, String platform);
+  Future<void> unregisterPushToken(String token);
 }

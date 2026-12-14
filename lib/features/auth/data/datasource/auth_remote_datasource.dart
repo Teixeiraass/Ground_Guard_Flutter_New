@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:ground_guard_app/core/network/auth_interceptor.dart';
 import '../../../../core/device/device_metadata_service.dart';
 import '../models/login_request.dart';
 import '../models/login_response.dart';
@@ -6,7 +7,6 @@ import '../models/login_response.dart';
 abstract class AuthRemoteDataSource {
   Future<LoginResponse> login(LoginRequest request);
   Future<void> register(Map<String, dynamic> userData);
-  Future<String> refreshToken(String refreshToken);
   Future<void> logout(String sessionId);
   Future<LoginResponse> oauthLogin(
     String provider,
@@ -58,22 +58,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<String> refreshToken(String refreshToken) async {
-    try {
-      final response = await _dio.post(
-        '/tokens/refresh',
-        data: {'refresh_token': refreshToken},
-      );
-      return response.data['access_token'];
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  @override
   Future<void> logout(String sessionId) async {
     try {
-      await _dio.post('/users/logout', data: {'session_id': sessionId});
+      // No automatic renewal: it would replace the session named in the
+      // body. The repository renews and retries with the new session id.
+      await _dio.post(
+        '/users/logout',
+        data: {'session_id': sessionId},
+        options: Options(extra: {kAuthNoRefresh: true}),
+      );
     } catch (e) {
       rethrow;
     }

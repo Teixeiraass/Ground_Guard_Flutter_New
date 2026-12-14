@@ -20,6 +20,9 @@ class PushNotificationService {
 
   PushNotificationService(this._ref);
 
+  /// The token this install registered for the current account, if any.
+  String? _registeredToken;
+
   Future<void> initialize() async {
     final messaging = FirebaseMessaging.instance;
 
@@ -43,8 +46,26 @@ class PushNotificationService {
       await _ref
           .read(notificationsRepositoryProvider)
           .registerPushToken(token, platform);
+      _registeredToken = token;
     } catch (e) {
       debugPrint('Falha ao registrar push token: $e');
+    }
+  }
+
+  /// Called on logout, while the session can still authenticate: removes
+  /// this device's token from the account, so the next person to use the
+  /// phone doesn't receive the previous user's notifications. Does nothing
+  /// when push was never set up on this install.
+  Future<void> unregister() async {
+    final token = _registeredToken;
+    if (token == null) return;
+    _registeredToken = null;
+    try {
+      await _ref
+          .read(notificationsRepositoryProvider)
+          .unregisterPushToken(token);
+    } catch (e) {
+      debugPrint('Falha ao remover push token: ${e.runtimeType}');
     }
   }
 }

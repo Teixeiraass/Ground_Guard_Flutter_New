@@ -135,7 +135,7 @@ class _SupportChatPageState extends ConsumerState<SupportChatPage> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, -2),
           ),
@@ -338,7 +338,9 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = fromUser
-        ? (failed ? AppColors.primary.withOpacity(0.55) : AppColors.primary)
+        ? (failed
+              ? AppColors.primary.withValues(alpha: 0.55)
+              : AppColors.primary)
         : Colors.white;
 
     return Align(
@@ -362,7 +364,7 @@ class _Bubble extends StatelessWidget {
                 ? null
                 : [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
+                      color: Colors.black.withValues(alpha: 0.04),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),

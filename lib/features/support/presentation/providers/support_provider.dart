@@ -3,6 +3,7 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/websocket/websocket_provider.dart';
 import '../../../../core/websocket/websocket_service.dart';
 import '../../data/datasources/support_remote_datasource.dart';
+import '../../data/models/faq_model.dart';
 import '../../data/models/help_content_model.dart';
 import '../../data/models/support_message_model.dart';
 import '../../data/repositories/support_repository_impl.dart';
@@ -41,6 +42,18 @@ final termsAndServicesProvider = Provider<AsyncValue<LegalDocumentModel?>>((
     }
   });
 });
+
+final faqsProvider = FutureProvider.autoDispose<List<FaqModel>>(
+  (ref) => ref.watch(supportRepositoryProvider).getFaqs(),
+);
+
+final tutorialsProvider = FutureProvider.autoDispose<List<TutorialModel>>(
+  (ref) => ref.watch(supportRepositoryProvider).getTutorials(),
+);
+
+final termsStatusProvider = FutureProvider.autoDispose<TermsStatusModel>(
+  (ref) => ref.watch(supportRepositoryProvider).getTermsStatus(),
+);
 
 final helpContentsProvider = FutureProvider.autoDispose
     .family<List<HelpContentModel>, String>((ref, category) {

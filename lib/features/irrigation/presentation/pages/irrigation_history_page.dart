@@ -115,7 +115,7 @@ class _IrrigationHistoryPageState extends ConsumerState<IrrigationHistoryPage> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                     ),
-                    error: (_, __) => const SizedBox.shrink(),
+                    error: (_, _) => const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 20),
                   Padding(
@@ -131,7 +131,7 @@ class _IrrigationHistoryPageState extends ConsumerState<IrrigationHistoryPage> {
                           color: const Color(0xFFF6F7F2),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: Colors.grey.withOpacity(0.1),
+                            color: Colors.grey.withValues(alpha: 0.1),
                           ),
                         ),
                         child: Row(
@@ -195,7 +195,7 @@ class _IrrigationHistoryPageState extends ConsumerState<IrrigationHistoryPage> {
                           Icon(
                             Icons.history_rounded,
                             size: 64,
-                            color: Colors.grey.withOpacity(0.3),
+                            color: Colors.grey.withValues(alpha: 0.3),
                           ),
                           const SizedBox(height: 16),
                           const Text(
@@ -352,7 +352,7 @@ class _HistoryItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),

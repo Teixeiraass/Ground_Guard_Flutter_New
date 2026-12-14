@@ -7,7 +7,6 @@ import '../../../controllers/data/models/controller_device_model.dart';
 import '../../../controllers/presentation/providers/controllers_provider.dart';
 import '../../../devices/presentation/providers/devices_provider.dart';
 import '../../../weather/presentation/providers/weather_provider.dart';
-import '../../../weather/data/models/rain_forecast_model.dart';
 import '../providers/statistics_provider.dart';
 import '../../data/models/statistics_model.dart';
 import '../../../irrigation/data/models/irrigation_history_model.dart';
@@ -85,7 +84,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.02),
+                              color: Colors.black.withValues(alpha: 0.02),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -96,7 +95,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withOpacity(0.1),
+                                color: AppColors.primary.withValues(alpha: 0.1),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -466,7 +465,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         Icons.wb_sunny_outlined,
                         const Color(0xFFFDE9C2),
                       ),
-                      error: (_, __) => _buildFooterInfoCard(
+                      error: (_, _) => _buildFooterInfoCard(
                         'Próxima Chuva',
                         '--',
                         'Erro ao buscar',
@@ -697,7 +696,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           boxShadow: [
             if (!isSelected)
               BoxShadow(
-                color: Colors.black.withOpacity(0.02),
+                color: Colors.black.withValues(alpha: 0.02),
                 blurRadius: 4,
                 offset: const Offset(0, 2),
               ),
@@ -727,7 +726,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -747,7 +746,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   color: Color(0xFF1D3520),
                 ),
               ),
-              if (trailing != null) trailing,
+              ?trailing,
             ],
           ),
           child,
@@ -997,7 +996,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),

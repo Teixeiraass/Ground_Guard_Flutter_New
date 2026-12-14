@@ -8,8 +8,14 @@ abstract class DeviceGroupsRepository {
   Future<DeviceGroupModel> createGroup(String name);
   Future<DeviceGroupModel> renameGroup(String uuid, String name);
   Future<void> deleteGroup(String uuid);
-  Future<List<Map<String, dynamic>>> triggerIrrigation(String uuid, String action);
+  Future<List<Map<String, dynamic>>> triggerIrrigation(
+    String uuid,
+    String action,
+  );
   Future<int> createSchedule(String uuid, Map<String, dynamic> data);
   Future<void> assignDeviceToGroup(String deviceUuid, String? groupUuid);
-  Future<DeviceGroupStatisticsModel> getStatistics(String uuid, {String? period});
+  Future<DeviceGroupStatisticsModel> getStatistics(
+    String uuid, {
+    String? period,
+  });
 }

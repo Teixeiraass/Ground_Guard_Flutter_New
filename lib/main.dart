@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:ground_guard_app/core/observability/crash_reporter.dart';
+import 'package:ground_guard_app/core/observability/provider_error_observer.dart';
 import 'package:ground_guard_app/core/routes/app_pages.dart';
 import 'package:ground_guard_app/core/routes/app_routes.dart';
 import 'package:ground_guard_app/core/routes/navigator_key.dart';
@@ -10,18 +12,25 @@ import 'package:ground_guard_app/features/auth/presentation/providers/auth_provi
 import 'package:ground_guard_app/features/auth/presentation/providers/auth_state.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
+  installCrashHandling(
+    body: () {
+      // Configura a barra do sistema para não cortar o app
+      SystemChrome.setSystemUIOverlayStyle(
+        const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        ),
+      );
 
-  // Configura a barra do sistema para não cortar o app
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
+      runApp(
+        const ProviderScope(
+          observers: [ProviderErrorObserver()],
+          child: MyApp(),
+        ),
+      );
+    },
   );
-
-  runApp(const ProviderScope(child: MyApp()));
 }
 
 class MyApp extends ConsumerWidget {

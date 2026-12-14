@@ -1,4 +1,4 @@
-package com.example.ground_guard_app
+package com.groundguard.app
 
 import io.flutter.embedding.android.FlutterActivity
 

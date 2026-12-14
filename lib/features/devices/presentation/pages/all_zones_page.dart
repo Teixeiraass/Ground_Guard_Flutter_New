@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../data/models/device_model.dart';
+import '../../../irrigation/presentation/irrigation_actions.dart';
 import '../providers/devices_provider.dart';
 import '../../../home/presentation/widgets/garden_card.dart';
 
@@ -43,9 +43,11 @@ class AllZonesPage extends ConsumerWidget {
                 title: d.name,
                 humidity: '${d.soilMoisture ?? "--"}% Umidade',
                 humidityColor: const Color(0xFFE09B2D),
-                enabled: d.status.toUpperCase() == 'ATIVO',
+                enabled: d.isIrrigating,
                 iconBg: const Color(0xFFCDEBC2),
                 isOnline: d.isOnline,
+                onToggle: (start) =>
+                    toggleDeviceIrrigation(context, ref, d, start),
               );
             },
           ),

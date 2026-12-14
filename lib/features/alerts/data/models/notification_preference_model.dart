@@ -2,7 +2,10 @@ class NotificationPreferenceModel {
   final String type;
   final bool enabled;
 
-  const NotificationPreferenceModel({required this.type, required this.enabled});
+  const NotificationPreferenceModel({
+    required this.type,
+    required this.enabled,
+  });
 
   factory NotificationPreferenceModel.fromJson(Map<String, dynamic> json) {
     return NotificationPreferenceModel(

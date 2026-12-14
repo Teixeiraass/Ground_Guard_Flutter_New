@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/device/device_metadata_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../help_categories.dart';
+import '../widgets/faq_tutorial_sections.dart';
 
 import 'package:ground_guard_app/core/routes/app_routes.dart';
 
@@ -81,6 +82,8 @@ class SupportPage extends StatelessWidget {
                   _buildCategoryCard(context, category),
               ],
             ),
+            const TutorialsSection(),
+            const FaqSection(),
             const SizedBox(height: 32),
             _buildTermsItem(context),
             const SizedBox(height: 32),
@@ -130,7 +133,7 @@ class SupportPage extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -164,7 +167,7 @@ class SupportPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -219,7 +222,7 @@ class SupportPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -324,7 +327,7 @@ class SupportPage extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),

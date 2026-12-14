@@ -136,7 +136,7 @@ class _ScoreCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -246,7 +246,7 @@ class _SummaryRow extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: sensorStateColor(state).withOpacity(0.1),
+              color: sensorStateColor(state).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
@@ -283,7 +283,7 @@ class _AdviceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.mintAccent.withOpacity(0.45),
+        color: AppColors.mintAccent.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -347,7 +347,7 @@ class _SensorCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -376,7 +376,7 @@ class _SensorCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -479,7 +479,7 @@ class _MoistureBar extends StatelessWidget {
                 bottom: 0,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: soilOkColor.withOpacity(0.18),
+                    color: soilOkColor.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(7),
                   ),
                 ),

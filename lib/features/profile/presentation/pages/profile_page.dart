@@ -4,10 +4,7 @@ import 'package:ground_guard_app/core/routes/app_routes.dart';
 import 'package:ground_guard_app/core/theme/app_colors.dart';
 import 'package:ground_guard_app/core/theme/app_spacing.dart';
 import 'package:ground_guard_app/features/auth/presentation/providers/auth_provider.dart';
-import 'package:ground_guard_app/features/controllers/data/models/controller_device_model.dart';
 import 'package:ground_guard_app/features/controllers/presentation/providers/controllers_provider.dart';
-import 'package:ground_guard_app/features/devices/data/models/device_model.dart';
-import 'package:ground_guard_app/features/devices/presentation/providers/devices_provider.dart';
 import 'package:ground_guard_app/features/devices/presentation/providers/all_devices_provider.dart';
 import 'package:ground_guard_app/features/firmware/data/controller_firmware_model.dart';
 import 'package:ground_guard_app/features/firmware/presentation/firmware_provider.dart';
@@ -214,7 +211,7 @@ class ProfilePage extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.08),
+                    color: Colors.red.withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.logout_rounded, color: Colors.red),
@@ -378,8 +375,12 @@ class ProfilePage extends ConsumerWidget {
                                           ),
                                           decoration: BoxDecoration(
                                             color: controller.isOnline
-                                                ? Colors.green.withOpacity(0.1)
-                                                : Colors.grey.withOpacity(0.1),
+                                                ? Colors.green.withValues(
+                                                    alpha: 0.1,
+                                                  )
+                                                : Colors.grey.withValues(
+                                                    alpha: 0.1,
+                                                  ),
                                             borderRadius: BorderRadius.circular(
                                               8,
                                             ),
@@ -550,8 +551,8 @@ class ProfilePage extends ConsumerWidget {
                                     ),
                                     decoration: BoxDecoration(
                                       color: device.isOnline
-                                          ? Colors.green.withOpacity(0.1)
-                                          : Colors.grey.withOpacity(0.1),
+                                          ? Colors.green.withValues(alpha: 0.1)
+                                          : Colors.grey.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(

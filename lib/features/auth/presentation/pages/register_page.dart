@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ground_guard_app/core/util/password_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ground_guard_app/core/routes/app_routes.dart';
 import 'package:ground_guard_app/core/theme/app_colors.dart';
@@ -38,6 +39,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Preencha todos os campos')));
+      return;
+    }
+
+    final policyError = validateNewPassword(password);
+    if (policyError != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(policyError)));
       return;
     }
 
@@ -106,12 +115,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.06),
+                        color: Colors.black.withValues(alpha: 0.06),
                         blurRadius: 18,
                         offset: const Offset(4, 8),
                       ),
                       BoxShadow(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                         blurRadius: 12,
                         offset: const Offset(-4, -4),
                       ),
@@ -149,7 +158,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       const SizedBox(height: 10),
                       _buildTextField(
                         _passwordController,
-                        '••••••••',
+                        'Mínimo de $passwordMinLength caracteres',
                         Icons.lock_outline_rounded,
                         obscure: _obscurePassword,
                         suffixIcon: IconButton(
@@ -235,7 +244,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                           backgroundColor: Colors.transparent,
                           foregroundColor: const Color(0xFF173518),
                           side: BorderSide(
-                            color: const Color(0xFF173518).withOpacity(0.25),
+                            color: const Color(
+                              0xFF173518,
+                            ).withValues(alpha: 0.25),
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(999),
@@ -285,7 +296,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         prefixIcon: Icon(icon, color: AppColors.outline),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: Colors.white.withOpacity(0.8),
+        fillColor: Colors.white.withValues(alpha: 0.8),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,

@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../../../core/push/push_notification_service.dart';
 import 'package:ground_guard_app/core/network/dio_client.dart';
 import 'package:ground_guard_app/core/storage/secure_storage_service.dart';
 import 'package:ground_guard_app/features/auth/data/datasource/auth_remote_datasource.dart';
@@ -8,13 +10,11 @@ import 'package:ground_guard_app/features/auth/data/repositories/auth_repository
 import 'package:ground_guard_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:ground_guard_app/features/controllers/domain/repositories/controllers_repository.dart';
 import 'package:ground_guard_app/features/controllers/presentation/providers/controllers_provider.dart';
-import 'package:ground_guard_app/features/devices/presentation/providers/devices_provider.dart';
 import 'package:ground_guard_app/features/user/data/models/user_model.dart';
 import 'package:ground_guard_app/core/auth/auth_signals.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:ground_guard_app/features/user/presentation/providers/user_provider.dart';
-import 'package:ground_guard_app/features/weather/presentation/providers/weather_provider.dart';
-import 'package:ground_guard_app/features/irrigation/presentation/providers/irrigation_provider.dart';
+import 'package:ground_guard_app/core/auth/session_reset.dart';
 import 'auth_state.dart';
 
 final googleSignInProvider = Provider<GoogleSignIn>((ref) {
@@ -35,7 +35,10 @@ final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final remoteDataSource = ref.watch(authRemoteDataSourceProvider);
-  return AuthRepositoryImpl(remoteDataSource);
+  return AuthRepositoryImpl(
+    remoteDataSource,
+    refresher: ref.watch(tokenRefresherProvider),
+  );
 });
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
@@ -64,8 +67,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     });
   }
 
+  /// Forced logout (the API refused the session). Tokens are already gone
+  /// and there is no live session to revoke; drop every trace of the user.
   void logoutLocal() {
     state = state.copyWith(status: AuthStatus.unauthenticated, user: null);
+    resetUserState(_ref);
   }
 
   Future<bool> _checkHasControllers() async {
@@ -106,7 +112,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> login({required String email, required String password}) async {
+  Future<void> login({
+    required String email,
+    required String password,
+    String? unauthorizedMessage,
+  }) async {
     state = state.copyWith(status: AuthStatus.loading, errorMessage: null);
 
     try {
@@ -125,9 +135,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       _ref.read(userProvider.notifier).fetchUserProfile();
     } catch (e) {
       if (!mounted) return;
+      final rejected = e is ApiException && e.statusCode == 401;
       state = state.copyWith(
         status: AuthStatus.error,
-        errorMessage: e.toString().replaceAll('Exception: ', ''),
+        errorMessage: rejected && unauthorizedMessage != null
+            ? unauthorizedMessage
+            : e.toString().replaceAll('Exception: ', ''),
       );
     }
   }
@@ -147,7 +160,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
         email: email,
         password: password,
       );
-      await login(email: email, password: password);
+      // The API answers a signup the same way whether or not the email
+      // already has an account (so nobody can probe which emails exist).
+      // Logging in is what tells us: it only works if the account is ours.
+      await login(
+        email: email,
+        password: password,
+        unauthorizedMessage:
+            'Não foi possível entrar. Se você já tem conta com este email, '
+            'faça login ou redefina a senha.',
+      );
     } catch (e) {
       state = state.copyWith(
         status: AuthStatus.unauthenticated,
@@ -207,26 +229,23 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
-    state = state.copyWith(status: AuthStatus.unauthenticated, user: null);
-
-    await SecureStorageService.clear();
-
+    // Server first, while the tokens that authenticate the revoke still
+    // exist. The repository clears local storage afterwards, even offline.
+    await _ref.read(pushNotificationServiceProvider).unregister();
     try {
-      _authRepository.logout();
-      _ref.read(googleSignInProvider).signOut();
+      await _authRepository.logout();
     } catch (e) {
-      debugPrint('Erro ao deslogar do Google/Server: $e');
+      debugPrint('Erro ao encerrar a sessão no servidor: ${e.runtimeType}');
+    }
+    try {
+      await _ref.read(googleSignInProvider).signOut();
+    } catch (e) {
+      debugPrint('Erro ao deslogar do Google: ${e.runtimeType}');
     }
 
-    _ref.invalidate(userProvider);
-    _ref.invalidate(userImageVersionProvider);
-    _ref.invalidate(controllersProvider);
-    _ref.invalidate(selectedControllerProvider);
-    _ref.invalidate(devicesProvider);
-    _ref.invalidate(weatherProvider);
-    _ref.invalidate(rainForecastProvider);
-    _ref.invalidate(irrigationControllerProvider);
-    _ref.invalidate(irrigationPreferenceProvider);
+    if (!mounted) return;
+    state = state.copyWith(status: AuthStatus.unauthenticated, user: null);
+    resetUserState(_ref);
   }
 
   Future<void> requestPasswordReset(String email) async {

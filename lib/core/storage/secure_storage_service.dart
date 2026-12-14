@@ -17,6 +17,22 @@ class SecureStorageService {
     await _storage.write(key: 'session_id', value: sessionId);
   }
 
+  static Future<void> saveAccessTokenExpiry(DateTime? expiresAt) async {
+    if (expiresAt == null) {
+      await _storage.delete(key: 'access_token_expires_at');
+      return;
+    }
+    await _storage.write(
+      key: 'access_token_expires_at',
+      value: expiresAt.toUtc().toIso8601String(),
+    );
+  }
+
+  static Future<DateTime?> getAccessTokenExpiry() async {
+    final raw = await _storage.read(key: 'access_token_expires_at');
+    return raw == null ? null : DateTime.tryParse(raw);
+  }
+
   static Future<void> saveUser(UserModel user) async {
     await _storage.write(key: 'user_data', value: jsonEncode(user.toJson()));
   }
@@ -45,21 +61,6 @@ class SecureStorageService {
 
   static Future<void> clear() async {
     await _storage.deleteAll();
-  }
-
-  // Biometric Login Helper
-  static Future<void> saveCredentials(String email, String password) async {
-    await _storage.write(key: 'saved_email', value: email);
-    await _storage.write(key: 'saved_password', value: password);
-  }
-
-  static Future<Map<String, String>?> getSavedCredentials() async {
-    final email = await _storage.read(key: 'saved_email');
-    final password = await _storage.read(key: 'saved_password');
-    if (email != null && password != null) {
-      return {'email': email, 'password': password};
-    }
-    return null;
   }
 
   static Future<void> setBiometricsEnabled(bool enabled) async {

@@ -7,9 +7,11 @@ abstract class NotificationsRemoteDataSource {
   Future<List<dynamic>> getPreferences();
   Future<void> updatePreference(String type, bool enabled);
   Future<void> registerPushToken(String token, String platform);
+  Future<void> unregisterPushToken(String token);
 }
 
-class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource {
+class NotificationsRemoteDataSourceImpl
+    implements NotificationsRemoteDataSource {
   final Dio _dio;
 
   NotificationsRemoteDataSourceImpl(this._dio);
@@ -39,11 +41,22 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
 
   @override
   Future<void> updatePreference(String type, bool enabled) async {
-    await _dio.put('/notification-preferences/$type', data: {'enabled': enabled});
+    await _dio.put(
+      '/notification-preferences/$type',
+      data: {'enabled': enabled},
+    );
   }
 
   @override
   Future<void> registerPushToken(String token, String platform) async {
-    await _dio.post('/push-tokens', data: {'token': token, 'platform': platform});
+    await _dio.post(
+      '/push-tokens',
+      data: {'token': token, 'platform': platform},
+    );
+  }
+
+  @override
+  Future<void> unregisterPushToken(String token) async {
+    await _dio.delete('/push-tokens/${Uri.encodeComponent(token)}');
   }
 }

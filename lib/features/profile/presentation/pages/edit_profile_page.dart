@@ -48,15 +48,17 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Email de verificação reenviado. Confira sua caixa de entrada.'),
+            content: Text(
+              'Email de verificação reenviado. Confira sua caixa de entrada.',
+            ),
           ),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao reenviar email: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Erro ao reenviar email: $e')));
       }
     } finally {
       if (mounted) setState(() => _resendingVerification = false);
@@ -326,9 +328,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
         minimumSize: const Size(double.infinity, 48),
         foregroundColor: AppColors.primary,
         side: const BorderSide(color: AppColors.primary),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }

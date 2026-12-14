@@ -73,9 +73,9 @@ class AppTheme {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(double.infinity, AppSpacing.touchTarget),
-        backgroundColor: AppColors.mintAccent.withOpacity(0.25),
+        backgroundColor: AppColors.mintAccent.withValues(alpha: 0.25),
         foregroundColor: AppColors.primary,
-        side: BorderSide(color: AppColors.primary.withOpacity(0.15)),
+        side: BorderSide(color: AppColors.primary.withValues(alpha: 0.15)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         textStyle: GoogleFonts.quicksand(
           fontWeight: FontWeight.w700,
@@ -103,7 +103,7 @@ class AppTheme {
 
       enabledBorder: OutlineInputBorder(
         borderRadius: radiusMD,
-        borderSide: BorderSide(color: AppColors.outline.withOpacity(0.1)),
+        borderSide: BorderSide(color: AppColors.outline.withValues(alpha: 0.1)),
       ),
 
       focusedBorder: OutlineInputBorder(

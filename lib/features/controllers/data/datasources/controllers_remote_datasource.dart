@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../../../../core/util/path_segments.dart';
 
 abstract class ControllersRemoteDataSource {
   Future<List<dynamic>> getControllers();
@@ -12,14 +13,17 @@ abstract class ControllersRemoteDataSource {
     required String firmwareVersion,
     required String firmwareBuild,
   });
-  Future<Map<String, dynamic>> claimController(String deviceUid);
+
+  /// [mqttPassword] is the broker secret the controller handed over BLE.
+  /// [claimToken] proves possession of the device.
+  Future<Map<String, dynamic>> claimController(
+    String deviceUid, {
+    required String mqttPassword,
+    required String claimToken,
+  });
   Future<Map<String, dynamic>> triggerPairing(String deviceUid);
   Future<void> updateControllerName(String uuid, String name);
-  Future<void> deleteController(String uuid);
-  Future<Map<String, dynamic>> sendControllerCommand(
-    String uuid,
-    String action,
-  );
+  Future<void> unlinkController(String uuid);
 }
 
 class ControllersRemoteDataSourceImpl implements ControllersRemoteDataSource {
@@ -40,10 +44,12 @@ class ControllersRemoteDataSourceImpl implements ControllersRemoteDataSource {
       final map = response.data as Map<String, dynamic>;
       if (map['data'] is List) return map['data'] as List<dynamic>;
       if (map['items'] is List) return map['items'] as List<dynamic>;
-      if (map['controller_devices'] is List)
+      if (map['controller_devices'] is List) {
         return map['controller_devices'] as List<dynamic>;
-      if (map['controllerDevices'] is List)
+      }
+      if (map['controllerDevices'] is List) {
         return map['controllerDevices'] as List<dynamic>;
+      }
     }
 
     return [];
@@ -71,7 +77,7 @@ class ControllersRemoteDataSourceImpl implements ControllersRemoteDataSource {
     final response = await _dio.post(
       '/controller-devices/register',
       data: {
-        'device_uid': deviceUid,
+        'device_uid': hardwareUidSegment(deviceUid),
         'name': name,
         'firmware_version': firmwareVersion,
         'firmware_build': firmwareBuild,
@@ -81,36 +87,35 @@ class ControllersRemoteDataSourceImpl implements ControllersRemoteDataSource {
   }
 
   @override
-  Future<Map<String, dynamic>> claimController(String deviceUid) async {
-    final response = await _dio.put('/controller-devices/claim/$deviceUid');
+  Future<Map<String, dynamic>> claimController(
+    String deviceUid, {
+    required String mqttPassword,
+    required String claimToken,
+  }) async {
+    // deviceUid comes from the BLE peripheral: validated and encoded so it
+    // can't rewrite the path.
+    final response = await _dio.put(
+      '/controller-devices/claim/${hardwareUidSegment(deviceUid)}',
+      data: {'mqtt_password': mqttPassword, 'claim_token': claimToken},
+    );
     return response.data as Map<String, dynamic>;
   }
 
   @override
   Future<Map<String, dynamic>> triggerPairing(String deviceUid) async {
-    final response = await _dio.put('/controller-devices/pairing/$deviceUid');
+    final response = await _dio.put(
+      '/controller-devices/pairing/${hardwareUidSegment(deviceUid)}',
+    );
     return response.data as Map<String, dynamic>;
   }
 
   @override
   Future<void> updateControllerName(String uuid, String name) async {
-    await _dio.put('/controller-devices/$uuid', data: {'name': name});
+    await _dio.put('/controller-devices/name/$uuid', data: {'name': name});
   }
 
   @override
-  Future<void> deleteController(String uuid) async {
-    await _dio.delete('/controller-devices/$uuid');
-  }
-
-  @override
-  Future<Map<String, dynamic>> sendControllerCommand(
-    String uuid,
-    String action,
-  ) async {
-    final response = await _dio.post(
-      '/controller-devices/$uuid/command',
-      data: {'action': action},
-    );
-    return response.data as Map<String, dynamic>;
+  Future<void> unlinkController(String uuid) async {
+    await _dio.put('/controller-devices/unlink/$uuid');
   }
 }

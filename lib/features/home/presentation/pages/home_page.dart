@@ -16,6 +16,7 @@ import '../../../weather/presentation/providers/weather_provider.dart';
 import '../../../weather/data/models/rain_forecast_model.dart';
 import '../widgets/info_card.dart';
 import '../widgets/garden_card.dart';
+import '../../../irrigation/presentation/irrigation_actions.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -73,9 +74,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         color: AppColors.primary,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(
-            bottom: AppSpacing.bottomNavClearance,
-          ),
+          padding: const EdgeInsets.only(bottom: AppSpacing.bottomNavClearance),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -223,7 +222,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.03),
+                          color: Colors.black.withValues(alpha: 0.03),
                           blurRadius: 8,
                           offset: const Offset(0, 4),
                         ),
@@ -408,7 +407,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                       boxShadow: [
                         if (isSelected)
                           BoxShadow(
-                            color: const Color(0xFF1D3520).withOpacity(0.2),
+                            color: const Color(
+                              0xFF1D3520,
+                            ).withValues(alpha: 0.2),
                             blurRadius: 8,
                             offset: const Offset(0, 4),
                           ),
@@ -421,8 +422,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? Colors.white.withOpacity(0.15)
-                                : AppColors.primary.withOpacity(0.1),
+                                ? Colors.white.withValues(alpha: 0.15)
+                                : AppColors.primary.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -523,7 +524,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -739,7 +740,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         height: 54,
         width: double.infinity,
         decoration: BoxDecoration(
-          color: AppColors.primary.withOpacity(0.7),
+          color: AppColors.primary.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(20),
         ),
         child: const Row(
@@ -785,7 +786,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.3),
+              color: color.withValues(alpha: 0.3),
               blurRadius: 12,
               offset: const Offset(0, 6),
             ),
@@ -871,7 +872,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.08),
+                color: AppColors.primary.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -999,7 +1000,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -1098,6 +1099,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ? const Color(0xFFD4E9D5)
                   : const Color(0xFFEFF4EA),
               isOnline: device.isOnline,
+              onToggle: (start) =>
+                  toggleDeviceIrrigation(context, ref, device, start),
+              onSettings: () =>
+                  Navigator.pushNamed(context, AppRoutes.irrigationPreferences),
             ),
           ),
         );

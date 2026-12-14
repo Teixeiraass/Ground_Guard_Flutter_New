@@ -1,5 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
+import '../../../../core/util/path_segments.dart';
 
 abstract class DevicesRemoteDataSource {
   Future<List<dynamic>> getDevices({String? controllerUuid});
@@ -41,9 +41,6 @@ class DevicesRemoteDataSourceImpl implements DevicesRemoteDataSource {
       }
       queryParams['controller_uuid'] = cleanControllerUuid;
     }
-
-    debugPrint('GET /api/v1/devices');
-    debugPrint('queryParameters: $queryParams');
 
     try {
       final response = await _dio.get('/devices', queryParameters: queryParams);
@@ -91,9 +88,18 @@ class DevicesRemoteDataSourceImpl implements DevicesRemoteDataSource {
       throw Exception('O UUID da controladora possui um formato inválido.');
     }
 
+    // The QR content is untrusted: allowlisted and encoded so it can only
+    // ever be a single path segment.
+    final String qrSegment;
+    try {
+      qrSegment = qrTokenSegment(cleanQrToken);
+    } on InvalidPathValueException catch (e) {
+      throw Exception(e.message);
+    }
+
     try {
       final response = await _dio.put(
-        '/devices/link/$cleanQrToken',
+        '/devices/link/$qrSegment',
         queryParameters: {'controller_uuid': cleanControllerUuid},
         data: {},
       );

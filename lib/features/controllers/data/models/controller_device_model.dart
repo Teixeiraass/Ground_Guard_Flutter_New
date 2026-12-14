@@ -69,7 +69,7 @@ class ControllerDeviceModel {
 
   factory ControllerDeviceModel.fromJson(Map<String, dynamic> json) {
     final uuid = (json['uuid'] ?? json['id'] ?? '').toString();
-    final dbId = json['id'] != null ? json['id'].toString() : null;
+    final dbId = json['id']?.toString();
     final mac =
         json['bluetoothMacAddress'] ??
         json['bluetooth_mac_address'] ??
