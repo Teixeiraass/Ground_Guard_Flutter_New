@@ -1,5 +1,9 @@
 import 'package:dio/dio.dart';
 
+/// How long a manual irrigation runs when started from the app (the home
+/// screen shows it as the recommended cycle).
+const int kManualIrrigationSeconds = 15 * 60;
+
 abstract class IrrigationRemoteDataSource {
   Future<Map<String, dynamic>> getIrrigationPreference(String deviceUuid);
   Future<void> createIrrigationPreference(Map<String, dynamic> preferenceData);
@@ -94,7 +98,13 @@ class IrrigationRemoteDataSourceImpl implements IrrigationRemoteDataSource {
     try {
       final response = await _dio.post(
         '/irrigation/commands',
-        data: {'device_id': deviceUuid, 'action': action},
+        data: {
+          'device_id': deviceUuid,
+          'action': action,
+          // The server stops the irrigation when this time is up, even if
+          // the STOP from the app never arrives.
+          if (action == 'START') 'duration': kManualIrrigationSeconds,
+        },
       );
       return response.data as Map<String, dynamic>;
     } catch (e) {

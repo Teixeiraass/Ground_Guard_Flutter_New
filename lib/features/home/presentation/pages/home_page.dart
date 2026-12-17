@@ -27,6 +27,39 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   String? _selectedDeviceUuid;
+  bool _allZonesBusy = false;
+
+  /// "Todas as Zonas" commands every sensor of the controller: irrigation is
+  /// per sensor, and the API has no command for a controller id.
+  Future<void> _toggleAllZones(String controllerUuid, bool start) async {
+    if (_allZonesBusy) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _allZonesBusy = true);
+    try {
+      final zones = await ref
+          .read(controllersProvider.notifier)
+          .toggleIrrigation(controllerUuid, start);
+      await ref.read(devicesProvider.notifier).fetchDevices();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            start
+                ? 'Irrigação iniciada em $zones ${zones == 1 ? 'zona' : 'zonas'}.'
+                : 'Irrigação parada.',
+          ),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _allZonesBusy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +73,20 @@ class _HomePageState extends ConsumerState<HomePage> {
     ref.listen<AsyncValue<IrrigationCommandModel?>>(
       irrigationControllerProvider,
       (prev, next) {
+        // Refused by the API (offline, already irrigating, a command
+        // already on its way): before, nothing was shown at all.
+        if (next is AsyncError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                next.error.toString().replaceFirst('Exception: ', ''),
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+          ref.read(irrigationControllerProvider.notifier).reset();
+          return;
+        }
         next.whenData((command) {
           if (command == null) return;
 
@@ -648,7 +695,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           _buildActionButton(
             isOnline: isOnline,
             isIrrigating: isIrrigating,
-            isLoading: irrigationState.isLoading,
+            isLoading: irrigationState.isLoading || _allZonesBusy,
             targetName: targetName,
             onTap: () {
               if (!isOnline) {
@@ -663,22 +710,19 @@ class _HomePageState extends ConsumerState<HomePage> {
                 return;
               }
 
+              if (isAllMode && selectedController != null) {
+                _toggleAllZones(selectedController.uuid, !isIrrigating);
+                return;
+              }
+
               if (isIrrigating) {
-                if (isAllMode && selectedController != null) {
-                  ref
-                      .read(irrigationControllerProvider.notifier)
-                      .stopIrrigation(selectedController.uuid);
-                } else if (selectedDevice != null) {
+                if (selectedDevice != null) {
                   ref
                       .read(irrigationControllerProvider.notifier)
                       .stopIrrigation(selectedDevice.uuid);
                 }
               } else {
-                if (isAllMode && selectedController != null) {
-                  ref
-                      .read(irrigationControllerProvider.notifier)
-                      .startIrrigation(selectedController.uuid);
-                } else if (selectedDevice != null) {
+                if (selectedDevice != null) {
                   ref
                       .read(irrigationControllerProvider.notifier)
                       .startIrrigation(selectedDevice.uuid);

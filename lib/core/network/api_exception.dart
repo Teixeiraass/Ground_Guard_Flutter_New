@@ -35,6 +35,10 @@ class ApiException implements Exception {
 
     if (error is Map) {
       message = error['message'] ?? error['error'] ?? message;
+      message =
+          _conflictMessages[error['code']] ??
+          _conflictMessages[message] ??
+          message;
     }
 
     switch (statusCode) {
@@ -58,6 +62,20 @@ class ApiException implements Exception {
         return ApiException(message, statusCode);
     }
   }
+
+  /// The API answers irrigation conflicts in English (and some with a
+  /// `code`); these are what the user reads instead.
+  static const Map<String, String> _conflictMessages = {
+    'device_offline':
+        'O sensor está offline. Verifique a energia e o Wi-Fi dele.',
+    'irrigation_active': 'Pare a irrigação antes de desvincular.',
+    'device already has a pending command':
+        'Já existe um comando a caminho deste sensor. Aguarde alguns segundos.',
+    'device is already irrigating': 'Este sensor já está irrigando.',
+    'device is not irrigating': 'Este sensor não está irrigando.',
+    'device is inactive, cannot send command':
+        'Este sensor está inativo e não pode receber comandos.',
+  };
 
   @override
   String toString() => message;

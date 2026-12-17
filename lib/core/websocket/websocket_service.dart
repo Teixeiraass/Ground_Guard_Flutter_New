@@ -123,6 +123,10 @@ class WebSocketService {
       _statusController.add(WebSocketStatus.connected);
     } catch (e) {
       debugPrint('WebSocket falha na conexão: $e');
+      // _reconnect() does nothing while _isConnecting is set, and the
+      // finally below runs only after it: without this the app never
+      // retried after one failed attempt.
+      _isConnecting = false;
       _cleanupAndReconnect();
     } finally {
       _isConnecting = false;
