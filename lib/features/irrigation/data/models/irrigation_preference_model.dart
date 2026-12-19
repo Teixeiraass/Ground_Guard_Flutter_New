@@ -8,6 +8,10 @@ class IrrigationPreferenceModel {
   final int irrigationDurationSeconds;
   final int maxIrrigationsPerDay;
 
+  /// Flow of the zone's valve in litres per minute, used to estimate water
+  /// use; null until the user sets it.
+  final double? flowRateLpm;
+
   IrrigationPreferenceModel({
     required this.uuid,
     required this.deviceId,
@@ -17,6 +21,7 @@ class IrrigationPreferenceModel {
     required this.dryTimeMinutes,
     required this.irrigationDurationSeconds,
     required this.maxIrrigationsPerDay,
+    this.flowRateLpm,
   });
 
   factory IrrigationPreferenceModel.fromJson(Map<String, dynamic> json) {
@@ -29,19 +34,23 @@ class IrrigationPreferenceModel {
       dryTimeMinutes: json['dry_time_minutes'] ?? 0,
       irrigationDurationSeconds: json['irrigation_duration_seconds'] ?? 0,
       maxIrrigationsPerDay: json['max_irrigations_per_day'] ?? 0,
+      flowRateLpm: (json['flow_rate_lpm'] as num?)?.toDouble(),
     );
   }
 
+  /// A zone with nothing saved yet starts from the server's defaults. All
+  /// zeros were refused by the API (every field must be at least 1), so the
+  /// first save always failed.
   factory IrrigationPreferenceModel.empty() {
     return IrrigationPreferenceModel(
       uuid: '',
       deviceId: 0,
       enabled: false,
-      irrigationMode: 'INTELIGENTE',
-      moistureThreshold: 0,
-      dryTimeMinutes: 0,
-      irrigationDurationSeconds: 0,
-      maxIrrigationsPerDay: 0,
+      irrigationMode: 'MANUAL',
+      moistureThreshold: 30,
+      dryTimeMinutes: 10,
+      irrigationDurationSeconds: 10 * 60,
+      maxIrrigationsPerDay: 4,
     );
   }
 
@@ -55,6 +64,7 @@ class IrrigationPreferenceModel {
       'dry_time_minutes': dryTimeMinutes,
       'irrigation_duration_seconds': irrigationDurationSeconds,
       'max_irrigations_per_day': maxIrrigationsPerDay,
+      if (flowRateLpm != null) 'flow_rate_lpm': flowRateLpm,
     };
   }
 }

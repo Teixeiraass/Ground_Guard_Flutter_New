@@ -19,12 +19,22 @@ class _IrrigationPreferencesPageState
   int _selectedDeviceIndex = 0;
   final TextEditingController _waitTimeController = TextEditingController();
   final FocusNode _waitTimeFocusNode = FocusNode();
+  final TextEditingController _flowController = TextEditingController();
+  final FocusNode _flowFocusNode = FocusNode();
 
   @override
   void dispose() {
     _waitTimeController.dispose();
     _waitTimeFocusNode.dispose();
+    _flowController.dispose();
+    _flowFocusNode.dispose();
     super.dispose();
+  }
+
+  void _update(String deviceUuid, Map<String, dynamic> json) {
+    ref
+        .read(irrigationPreferenceProvider(deviceUuid).notifier)
+        .updateLocalPreference(IrrigationPreferenceModel.fromJson(json));
   }
 
   @override
@@ -74,6 +84,13 @@ class _IrrigationPreferencesPageState
                         !_waitTimeFocusNode.hasFocus) {
                       _waitTimeController.text = pref.dryTimeMinutes.toString();
                     }
+                    final flowText = pref.flowRateLpm == null
+                        ? ''
+                        : _formatLpm(pref.flowRateLpm!);
+                    if (_flowController.text != flowText &&
+                        !_flowFocusNode.hasFocus) {
+                      _flowController.text = flowText;
+                    }
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,7 +116,16 @@ class _IrrigationPreferencesPageState
                         const SizedBox(height: 16),
                         _buildAutomationCard(pref, selectedDeviceUuid),
                         const SizedBox(height: 16),
+                        _buildMoistureCard(pref, selectedDeviceUuid),
+                        const SizedBox(height: 16),
                         _buildWaitTimeCard(pref, selectedDeviceUuid),
+                        const SizedBox(height: 32),
+                        _buildSectionTitle(
+                          Icons.speed_outlined,
+                          'Vazão da Válvula',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildFlowCard(pref, selectedDeviceUuid),
                         const SizedBox(height: 42),
                         _buildSaveButton(pref, selectedDeviceUuid),
                       ],
@@ -300,9 +326,10 @@ class _IrrigationPreferencesPageState
                     icon: const Icon(Icons.remove),
                     onPressed: () {
                       final updated = pref.toJson();
-                      int newSec = pref.irrigationDurationSeconds - 60;
-                      updated['irrigation_duration_seconds'] = newSec < 0
-                          ? 0
+                      final newSec = pref.irrigationDurationSeconds - 60;
+                      // The API needs at least 1 minute.
+                      updated['irrigation_duration_seconds'] = newSec < 60
+                          ? 60
                           : newSec;
                       ref
                           .read(
@@ -381,10 +408,10 @@ class _IrrigationPreferencesPageState
               trackHeight: 6,
             ),
             child: Slider(
-              value: pref.maxIrrigationsPerDay.toDouble().clamp(0, 10),
-              min: 0,
+              value: pref.maxIrrigationsPerDay.toDouble().clamp(1, 10),
+              min: 1,
               max: 10,
-              divisions: 10,
+              divisions: 9,
               onChanged: (value) {
                 final updated = pref.toJson();
                 updated['max_irrigations_per_day'] = value.toInt();
@@ -401,7 +428,7 @@ class _IrrigationPreferencesPageState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('0', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                Text('1', style: TextStyle(fontSize: 10, color: Colors.grey)),
                 Text('10', style: TextStyle(fontSize: 10, color: Colors.grey)),
               ],
             ),
@@ -517,7 +544,8 @@ class _IrrigationPreferencesPageState
                     textInputAction: TextInputAction.done,
                     style: const TextStyle(fontWeight: FontWeight.w500),
                     onChanged: (value) {
-                      final minutes = int.tryParse(value) ?? 0;
+                      final parsed = int.tryParse(value) ?? 1;
+                      final minutes = parsed < 1 ? 1 : parsed;
                       final updated = pref.toJson();
                       updated['dry_time_minutes'] = minutes;
                       ref
@@ -538,6 +566,128 @@ class _IrrigationPreferencesPageState
                   ),
                 ),
                 const Text('min', style: TextStyle(color: Colors.grey)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _formatLpm(double lpm) => lpm == lpm.roundToDouble()
+      ? lpm.toStringAsFixed(0)
+      : lpm.toStringAsFixed(1).replaceAll('.', ',');
+
+  Widget _buildMoistureCard(IrrigationPreferenceModel pref, String deviceUuid) {
+    final value = pref.moistureThreshold.clamp(10, 90);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Umidade mínima do solo',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Text(
+                '$value%',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Abaixo deste valor a zona precisa de água.',
+            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+          ),
+          Slider(
+            value: value.toDouble(),
+            min: 10,
+            max: 90,
+            divisions: 16,
+            activeColor: AppColors.primary,
+            onChanged: (v) {
+              final updated = pref.toJson();
+              updated['moisture_threshold'] = v.round();
+              _update(deviceUuid, updated);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFlowCard(IrrigationPreferenceModel pref, String deviceUuid) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Quantos litros por minuto saem quando esta zona irriga. '
+            'Usado para calcular o consumo de água. Para medir, encha um '
+            'balde por 1 minuto.',
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.grey.shade600,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF9F9F6),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFEEEEE9)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _flowController,
+                    focusNode: _flowFocusNode,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    textInputAction: TextInputAction.done,
+                    decoration: const InputDecoration(
+                      hintText: 'Ex.: 12',
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    onChanged: (value) {
+                      final parsed = double.tryParse(
+                        value.trim().replaceAll(',', '.'),
+                      );
+                      final updated = pref.toJson();
+                      if (parsed != null && parsed > 0 && parsed <= 1000) {
+                        updated['flow_rate_lpm'] = parsed;
+                      } else {
+                        updated.remove('flow_rate_lpm');
+                      }
+                      _update(deviceUuid, updated);
+                    },
+                  ),
+                ),
+                const Text('L/min', style: TextStyle(color: Colors.grey)),
               ],
             ),
           ),

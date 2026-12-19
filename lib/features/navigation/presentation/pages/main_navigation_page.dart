@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/websocket/websocket_provider.dart';
 import '../../../../core/websocket/websocket_service.dart';
+import '../../../controllers/presentation/providers/controllers_provider.dart';
 import '../../../dashboard/presentation/pages/dashboard_page.dart';
+import '../../../devices/presentation/providers/devices_provider.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import '../../../monitoring/presentation/pages/monitoring_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
@@ -66,11 +68,24 @@ class _MainNavigationPageState extends ConsumerState<MainNavigationPage>
       _overlayDelayTimer?.cancel();
 
       ref.read(webSocketServiceProvider).connect();
+      _refreshLiveData();
 
       _resumeTimer?.cancel();
       _resumeTimer = Timer(const Duration(seconds: 10), () {
         if (mounted) setState(() => _isResuming = false);
       });
+    }
+  }
+
+  /// Reloads what the websocket keeps up to date: events sent while the app
+  /// was in background or disconnected never arrive, so a zone that finished
+  /// watering meanwhile stayed shown as "irrigando".
+  Future<void> _refreshLiveData() async {
+    try {
+      await ref.read(controllersProvider.notifier).fetchControllers();
+      await ref.read(devicesProvider.notifier).fetchDevices();
+    } catch (e) {
+      debugPrint('Falha ao atualizar dispositivos: $e');
     }
   }
 
@@ -91,6 +106,11 @@ class _MainNavigationPageState extends ConsumerState<MainNavigationPage>
       final status = next.valueOrNull;
 
       if (status == WebSocketStatus.connected) {
+        // Back after a drop: catch up on what was missed.
+        if (previous?.valueOrNull != null &&
+            previous?.valueOrNull != WebSocketStatus.connected) {
+          _refreshLiveData();
+        }
         _overlayDelayTimer?.cancel();
         if (mounted && (_showErrorOverlay || _isResuming)) {
           setState(() {

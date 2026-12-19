@@ -36,10 +36,10 @@ class UserModel {
       emailVerified: json['email_verified'] == true,
       userImage: json['user_image'] ?? json['userImage'],
       passwordChangedAt: json['password_changed_at'] != null
-          ? DateTime.tryParse(json['password_changed_at'].toString())
+          ? DateTime.tryParse(json['password_changed_at'].toString())?.toLocal()
           : null,
       createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'].toString())
+          ? DateTime.tryParse(json['created_at'].toString())?.toLocal()
           : null,
     );
   }

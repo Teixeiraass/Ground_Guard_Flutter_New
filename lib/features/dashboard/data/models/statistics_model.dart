@@ -62,6 +62,12 @@ class WaterConsumption {
   final List<ConsumptionPoint> points;
   final double previousTotalMl;
 
+  /// Time irrigated in the period, known even without a flow rate.
+  final int currentTotalSeconds;
+
+  /// False when some zone has no flow rate set: the litres are then too low.
+  final bool volumeComplete;
+
   WaterConsumption({
     required this.changePercent,
     this.currentPeriodEnd,
@@ -71,6 +77,8 @@ class WaterConsumption {
     required this.period,
     required this.points,
     required this.previousTotalMl,
+    this.currentTotalSeconds = 0,
+    this.volumeComplete = true,
   });
 
   factory WaterConsumption.fromJson(Map<String, dynamic> json) {
@@ -85,6 +93,8 @@ class WaterConsumption {
           .map((p) => ConsumptionPoint.fromJson(p))
           .toList(),
       previousTotalMl: (json['previous_total_ml'] as num? ?? 0).toDouble(),
+      currentTotalSeconds: (json['current_total_seconds'] as num? ?? 0).toInt(),
+      volumeComplete: json['volume_complete'] as bool? ?? true,
     );
   }
 }

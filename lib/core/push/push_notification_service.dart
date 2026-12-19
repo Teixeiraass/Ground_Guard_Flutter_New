@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,11 +11,10 @@ import '../routes/navigator_key.dart';
 /// Registra o device para push notifications (FCM) e mantém o token
 /// atualizado no backend.
 ///
-/// IMPORTANTE: este serviço só funciona depois que `Firebase.initializeApp()`
-/// roda com sucesso em main.dart — o que por sua vez exige um Firebase
-/// Project real configurado (google-services.json/GoogleService-Info.plist
-/// de verdade, não os arquivos de OAuth do Google Sign-In que estão no
-/// projeto hoje). Ver nota no plano/PR sobre os 3 passos manuais pendentes.
+/// It starts Firebase itself. That needs a real Firebase project
+/// (google-services.json / GoogleService-Info.plist from the Firebase
+/// console, not the Google Sign-In OAuth files in the project today); until
+/// then initialize() just does nothing.
 class PushNotificationService {
   final Ref _ref;
 
@@ -23,7 +23,36 @@ class PushNotificationService {
   /// The token this install registered for the current account, if any.
   String? _registeredToken;
 
+  /// Firebase is started once; null until the first attempt.
+  static Future<bool>? _firebaseReady;
+  bool _listening = false;
+
+  /// Starts Firebase if it isn't yet. False when the app has no Firebase
+  /// project configured (the build still runs, just without push).
+  static Future<bool> _ensureFirebase() {
+    return _firebaseReady ??= () async {
+      try {
+        if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+        return true;
+      } catch (e) {
+        debugPrint('Push desativado: Firebase não configurado ($e)');
+        return false;
+      }
+    }();
+  }
+
+  /// Called after every login (and when an existing session is restored).
+  /// Never throws: push is a bonus, not something that may block the app.
   Future<void> initialize() async {
+    if (kIsWeb || !await _ensureFirebase()) return;
+    try {
+      await _setUp();
+    } catch (e) {
+      debugPrint('Falha ao configurar push: $e');
+    }
+  }
+
+  Future<void> _setUp() async {
     final messaging = FirebaseMessaging.instance;
 
     await messaging.requestPermission(alert: true, badge: true, sound: true);
@@ -33,7 +62,12 @@ class PushNotificationService {
       await _registerToken(token);
     }
 
-    messaging.onTokenRefresh.listen(_registerToken);
+    // One set of listeners per app run, however many logins happen.
+    if (_listening) return;
+    _listening = true;
+    messaging.onTokenRefresh.listen((token) {
+      if (_registeredToken != null) _registerToken(token);
+    });
 
     FirebaseMessaging.onMessageOpenedApp.listen((_) {
       navigatorKey.currentState?.pushNamed(AppRoutes.notifications);

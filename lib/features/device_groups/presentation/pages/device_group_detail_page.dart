@@ -301,7 +301,7 @@ class DeviceGroupDetailPage extends ConsumerWidget {
 
   Widget _buildHistoryTile(IrrigationHistoryModel history) {
     final started = history.startedAt != null
-        ? DateTime.tryParse(history.startedAt!)
+        ? DateTime.tryParse(history.startedAt!)?.toLocal()
         : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

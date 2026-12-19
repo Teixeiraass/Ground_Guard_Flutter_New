@@ -307,7 +307,7 @@ class _HistoryItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final DateTime? startTime = item.startedAt != null
-        ? DateTime.tryParse(item.startedAt!)
+        ? DateTime.tryParse(item.startedAt!)?.toLocal()
         : null;
     final timeStr = startTime != null
         ? DateFormat('HH:mm').format(startTime)

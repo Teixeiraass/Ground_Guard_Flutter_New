@@ -357,6 +357,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                                       ),
                                     ],
                                   ),
+                                  if (!stats.waterConsumption.volumeComplete)
+                                    _buildFlowHint(
+                                      stats
+                                          .waterConsumption
+                                          .currentTotalSeconds,
+                                    ),
                                 ],
                               ),
                             ),
@@ -891,9 +897,32 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
 
+  /// Litres are time x the zone's flow rate; without a flow rate set the
+  /// total leaves that zone out, so say so and show the time instead.
+  Widget _buildFlowHint(int seconds) {
+    final minutes = (seconds / 60).round();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline, size: 16, color: Colors.grey),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '$minutes min irrigados no período. Informe a vazão de cada '
+              'zona em Preferências de Irrigação para ver todos os litros.',
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHistoryItem(IrrigationHistoryModel item) {
     final DateTime? startTime = item.startedAt != null
-        ? DateTime.tryParse(item.startedAt!)
+        ? DateTime.tryParse(item.startedAt!)?.toLocal()
         : null;
     final timeStr = startTime != null
         ? DateFormat('HH:mm').format(startTime)

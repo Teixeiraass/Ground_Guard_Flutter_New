@@ -177,8 +177,10 @@ class IrrigationPreferenceNotifier
           "moisture_threshold": pref.moistureThreshold,
           "dry_time_minutes": pref.dryTimeMinutes,
           "max_irrigation_per_day": pref.maxIrrigationsPerDay,
+          "irrigation_duration_seconds": pref.irrigationDurationSeconds,
           "start_hour": "07:00",
           "end_hour": "18:00",
+          if (pref.flowRateLpm != null) "flow_rate_lpm": pref.flowRateLpm,
         };
         await _repository.createIrrigationPreference(data);
       } else {
@@ -189,6 +191,7 @@ class IrrigationPreferenceNotifier
           "dry_time_minutes": pref.dryTimeMinutes,
           "irrigation_duration_seconds": pref.irrigationDurationSeconds,
           "max_irrigations_per_day": pref.maxIrrigationsPerDay,
+          if (pref.flowRateLpm != null) "flow_rate_lpm": pref.flowRateLpm,
         };
         await _repository.updateIrrigationPreference(pref.uuid, data);
       }

@@ -27,9 +27,12 @@ class NotificationModel {
       title: json['title'] ?? '',
       body: json['body'] ?? '',
       readAt: json['read_at'] != null
-          ? DateTime.tryParse(json['read_at'])
+          ? DateTime.tryParse(json['read_at'])?.toLocal()
           : null,
-      createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
+      // The API sends UTC; shown as it is, every time was 3 h ahead.
+      createdAt:
+          DateTime.tryParse(json['created_at'] ?? '')?.toLocal() ??
+          DateTime.now(),
     );
   }
 

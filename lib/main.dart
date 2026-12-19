@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:ground_guard_app/core/observability/crash_reporter.dart';
+import 'package:ground_guard_app/core/push/push_notification_service.dart';
 import 'package:ground_guard_app/core/observability/provider_error_observer.dart';
 import 'package:ground_guard_app/core/routes/app_pages.dart';
 import 'package:ground_guard_app/core/routes/app_routes.dart';
@@ -43,6 +44,14 @@ class MyApp extends ConsumerWidget {
 
     // Escuta o status de autenticação globalmente para redirecionar em caso de logout
     ref.listen(authProvider.select((state) => state.status), (previous, next) {
+      // Every login (and a restored session) registers this phone for push.
+      const loggedIn = {
+        AuthStatus.authenticated,
+        AuthStatus.authenticatedNoDevices,
+      };
+      if (loggedIn.contains(next) && !loggedIn.contains(previous)) {
+        ref.read(pushNotificationServiceProvider).initialize();
+      }
       if (next == AuthStatus.unauthenticated) {
         navigatorKey.currentState?.pushNamedAndRemoveUntil(
           AppRoutes.login,
