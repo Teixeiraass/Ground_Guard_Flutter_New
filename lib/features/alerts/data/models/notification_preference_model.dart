@@ -34,6 +34,8 @@ String notificationTypeLabel(String type) {
       return 'Bateria fraca';
     case 'IRRIGATION_FAILURE':
       return 'Falha na irrigação';
+    case 'DEVICE_OFFLINE':
+      return 'Sensor offline';
     case 'FIRMWARE_UPDATE':
       return 'Atualização de firmware';
     case 'SUPPORT_REPLY':
@@ -46,7 +48,7 @@ String notificationTypeLabel(String type) {
 String notificationTypeDescription(String type) {
   switch (type) {
     case 'AUTO_IRRIGATION_START':
-      return 'Avisa antes de uma irrigação automática começar.';
+      return 'Avisa quando uma irrigação automática ou agendada começa.';
     case 'LOW_HUMIDITY':
       return 'Avisa quando a umidade do solo estiver baixa.';
     case 'BATTERY_LOW':
@@ -54,6 +56,8 @@ String notificationTypeDescription(String type) {
     case 'IRRIGATION_FAILURE':
       return 'Avisa quando uma irrigação agendada não acontece ou não '
           'consegue ser desligada.';
+    case 'DEVICE_OFFLINE':
+      return 'Avisa quando um sensor fica mais de 30 minutos sem conexão.';
     case 'FIRMWARE_UPDATE':
       return 'Avisa sobre atualizações dos seus dispositivos.';
     case 'SUPPORT_REPLY':

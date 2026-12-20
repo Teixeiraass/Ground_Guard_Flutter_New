@@ -501,6 +501,10 @@ class _MonitoringPageState extends ConsumerState<MonitoringPage> {
                       ],
                     ),
                   ),
+                  if (device.batteryLevel != null) ...[
+                    BatteryBadge(level: device.batteryLevel!),
+                    const SizedBox(width: 12),
+                  ],
                   if (device.soilMoisture != null && device.sensorOk != false)
                     Text(
                       '${device.soilMoisture}%',
@@ -1267,6 +1271,41 @@ class _CenteredMessage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Small battery indicator; red below 20%, like the server's alert.
+class BatteryBadge extends StatelessWidget {
+  final int level;
+
+  const BatteryBadge({super.key, required this.level});
+
+  @override
+  Widget build(BuildContext context) {
+    final low = level < 20;
+    final icon = level >= 80
+        ? Icons.battery_full
+        : level >= 50
+        ? Icons.battery_5_bar
+        : level >= 20
+        ? Icons.battery_3_bar
+        : Icons.battery_alert;
+    final color = low ? Colors.red : const Color(0xFF274029);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 2),
+        Text(
+          '$level%',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 }

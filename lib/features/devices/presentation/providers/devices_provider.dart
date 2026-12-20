@@ -62,6 +62,7 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<DeviceModel>>> {
             message.deviceUid,
             message.soilMoisture,
             message.sensorOk,
+            message.battery,
           );
         }
       });
@@ -98,6 +99,7 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<DeviceModel>>> {
     String deviceUid,
     int? soilMoisture,
     bool? sensorOk,
+    int? battery,
   ) {
     if (!mounted) return;
     state.whenData((devices) {
@@ -106,6 +108,7 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<DeviceModel>>> {
           return device.copyWith(
             soilMoisture: soilMoisture,
             sensorOk: sensorOk,
+            batteryLevel: battery,
             isOnline: true,
           );
         }

@@ -7,6 +7,7 @@ class WebSocketMessage {
   final bool isOnline;
   final int? soilMoisture;
   final bool? sensorOk;
+  final int? battery;
   final String? ipAddress;
   final String? wifiSsid;
   final bool? provisioningRequired;
@@ -25,6 +26,7 @@ class WebSocketMessage {
     required this.isOnline,
     this.soilMoisture,
     this.sensorOk,
+    this.battery,
     this.ipAddress,
     this.wifiSsid,
     this.provisioningRequired,
@@ -55,6 +57,7 @@ class WebSocketMessage {
           ? (json['soil_moisture'] as num).toInt()
           : null,
       sensorOk: json['sensor_ok'] as bool?,
+      battery: (json['battery'] as num?)?.toInt(),
       ipAddress: json['ip_address']?.toString(),
       wifiSsid: json['wifi_ssid']?.toString(),
       provisioningRequired: json['provisioning_required'] == true,

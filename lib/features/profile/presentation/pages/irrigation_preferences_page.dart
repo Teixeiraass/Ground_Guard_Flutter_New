@@ -119,6 +119,16 @@ class _IrrigationPreferencesPageState
                         _buildMoistureCard(pref, selectedDeviceUuid),
                         const SizedBox(height: 16),
                         _buildWaitTimeCard(pref, selectedDeviceUuid),
+                        if (pref.enabled) ...[
+                          const SizedBox(height: 16),
+                          _buildHourWindowCard(pref, selectedDeviceUuid),
+                          const SizedBox(height: 16),
+                          _buildRainCard(pref, selectedDeviceUuid),
+                          if (pref.uuid.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            _buildAutoStatusCard(pref),
+                          ],
+                        ],
                         const SizedBox(height: 32),
                         _buildSectionTitle(
                           Icons.speed_outlined,
@@ -688,6 +698,220 @@ class _IrrigationPreferencesPageState
                   ),
                 ),
                 const Text('L/min', style: TextStyle(color: Colors.grey)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _applyChanges(
+    IrrigationPreferenceModel pref,
+    String deviceUuid,
+    Map<String, dynamic> changes,
+  ) {
+    final updated = pref.toJson()..addAll(changes);
+    ref
+        .read(irrigationPreferenceProvider(deviceUuid).notifier)
+        .updateLocalPreference(IrrigationPreferenceModel.fromJson(updated));
+  }
+
+  BoxDecoration get _cardDecoration => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(24),
+  );
+
+  Widget _buildRainCard(IrrigationPreferenceModel pref, String deviceUuid) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: _cardDecoration,
+      child: Row(
+        children: [
+          const Icon(Icons.umbrella_outlined, color: Color(0xFF274029)),
+          const SizedBox(width: 16),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Pular se for chover',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Não irriga quando a previsão indica chuva nas próximas '
+                  'horas. Usa a localização do sensor no mapa.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: pref.skipWhenRain,
+            onChanged: (v) =>
+                _applyChanges(pref, deviceUuid, {'skip_when_rain': v}),
+            activeThumbColor: Colors.white,
+            activeTrackColor: AppColors.primary,
+          ),
+        ],
+      ),
+    );
+  }
+
+  TimeOfDay _parseHour(String? value, TimeOfDay fallback) {
+    final parts = value?.split(':');
+    if (parts == null || parts.length < 2) return fallback;
+    final h = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (h == null || m == null) return fallback;
+    return TimeOfDay(hour: h, minute: m);
+  }
+
+  String _formatHour(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _pickHour(
+    IrrigationPreferenceModel pref,
+    String deviceUuid, {
+    required bool start,
+  }) async {
+    final startTime = _parseHour(
+      pref.startHour,
+      const TimeOfDay(hour: 5, minute: 0),
+    );
+    final endTime = _parseHour(
+      pref.endHour,
+      const TimeOfDay(hour: 9, minute: 0),
+    );
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: start ? startTime : endTime,
+    );
+    if (picked == null || !mounted) return;
+    _applyChanges(pref, deviceUuid, {
+      'start_hour': _formatHour(start ? picked : startTime),
+      'end_hour': _formatHour(start ? endTime : picked),
+    });
+  }
+
+  Widget _buildHourWindowCard(
+    IrrigationPreferenceModel pref,
+    String deviceUuid,
+  ) {
+    final anyTime = !pref.hasHourWindow;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.schedule, color: Color(0xFF274029)),
+              const SizedBox(width: 16),
+              const Expanded(
+                child: Text(
+                  'Horário permitido',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              const Text(
+                'Qualquer hora',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              Switch(
+                value: anyTime,
+                onChanged: (v) => _applyChanges(
+                  pref,
+                  deviceUuid,
+                  v
+                      ? {'start_hour': null, 'end_hour': null}
+                      : {'start_hour': '05:00', 'end_hour': '09:00'},
+                ),
+                activeThumbColor: Colors.white,
+                activeTrackColor: AppColors.primary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            anyTime
+                ? 'Irriga assim que o solo pedir, a qualquer hora.'
+                : 'Só irriga dentro deste horário. Regar cedo ou no fim da '
+                      'tarde perde menos água para o sol.',
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
+          if (!anyTime) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _pickHour(pref, deviceUuid, start: true),
+                    child: Text('Das ${pref.startHour}'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _pickHour(pref, deviceUuid, start: false),
+                    child: Text('Até ${pref.endHour}'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Explains what automatic mode is doing right now, from the server.
+  Widget _buildAutoStatusCard(IrrigationPreferenceModel pref) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    String when(DateTime d) =>
+        '${two(d.day)}/${two(d.month)} às ${two(d.hour)}:${two(d.minute)}';
+
+    final lines = <String>[
+      if (pref.drySince != null)
+        'Solo abaixo da meta desde ${when(pref.drySince!)}.'
+      else
+        'Solo na umidade certa, aguardando.',
+      'Irrigações automáticas hoje: ${pref.autoRunsToday} de '
+          '${pref.maxIrrigationsPerDay}.',
+      if (pref.lastAutoRunAt != null)
+        'Última irrigação automática: ${when(pref.lastAutoRunAt!)}.',
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEFF4EA),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.insights_outlined, color: Color(0xFF274029)),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Situação agora',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                for (final line in lines)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      line,
+                      style: const TextStyle(fontSize: 13, height: 1.4),
+                    ),
+                  ),
               ],
             ),
           ),

@@ -178,9 +178,12 @@ class IrrigationPreferenceNotifier
           "dry_time_minutes": pref.dryTimeMinutes,
           "max_irrigation_per_day": pref.maxIrrigationsPerDay,
           "irrigation_duration_seconds": pref.irrigationDurationSeconds,
-          "start_hour": "07:00",
-          "end_hour": "18:00",
+          // No window unless the user chose one (it used to be fixed at
+          // 07:00–18:00 without the user knowing).
+          if (pref.hasHourWindow) "start_hour": pref.startHour,
+          if (pref.hasHourWindow) "end_hour": pref.endHour,
           if (pref.flowRateLpm != null) "flow_rate_lpm": pref.flowRateLpm,
+          "skip_when_rain": pref.skipWhenRain,
         };
         await _repository.createIrrigationPreference(data);
       } else {
@@ -192,6 +195,11 @@ class IrrigationPreferenceNotifier
           "irrigation_duration_seconds": pref.irrigationDurationSeconds,
           "max_irrigations_per_day": pref.maxIrrigationsPerDay,
           if (pref.flowRateLpm != null) "flow_rate_lpm": pref.flowRateLpm,
+          "skip_when_rain": pref.skipWhenRain,
+          // The API can't clear a field, so "any time" is the same start
+          // and end, which it treats as no window.
+          "start_hour": pref.hasHourWindow ? pref.startHour : "00:00",
+          "end_hour": pref.hasHourWindow ? pref.endHour : "00:00",
         };
         await _repository.updateIrrigationPreference(pref.uuid, data);
       }

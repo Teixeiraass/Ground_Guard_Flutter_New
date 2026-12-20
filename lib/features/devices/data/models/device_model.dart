@@ -15,6 +15,9 @@ class DeviceModel {
 
   /// null = firmware doesn't report it (older versions).
   final bool? sensorOk;
+
+  /// Battery charge in percent; null for sensors that don't report it.
+  final int? batteryLevel;
   final int? wifiRssi;
   final double? latitude;
   final double? longitude;
@@ -36,6 +39,7 @@ class DeviceModel {
     this.ipAddress,
     this.wifiSsid,
     this.sensorOk,
+    this.batteryLevel,
     this.wifiRssi,
     this.latitude,
     this.longitude,
@@ -56,6 +60,7 @@ class DeviceModel {
     String? ipAddress,
     String? wifiSsid,
     bool? sensorOk,
+    int? batteryLevel,
     int? wifiRssi,
     double? latitude,
     double? longitude,
@@ -76,6 +81,7 @@ class DeviceModel {
       ipAddress: ipAddress ?? this.ipAddress,
       wifiSsid: wifiSsid ?? this.wifiSsid,
       sensorOk: sensorOk ?? this.sensorOk,
+      batteryLevel: batteryLevel ?? this.batteryLevel,
       wifiRssi: wifiRssi ?? this.wifiRssi,
       latitude: clearLocation ? null : (latitude ?? this.latitude),
       longitude: clearLocation ? null : (longitude ?? this.longitude),
@@ -128,6 +134,7 @@ class DeviceModel {
       ipAddress: json['ip_address'] as String?,
       wifiSsid: json['wifi_ssid'] as String?,
       sensorOk: json['sensor_ok'] as bool?,
+      batteryLevel: (json['battery_level'] as num?)?.toInt(),
       wifiRssi: (json['wifi_rssi'] as num?)?.toInt(),
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
@@ -154,6 +161,7 @@ class DeviceModel {
       'ip_address': ipAddress,
       'wifi_ssid': wifiSsid,
       'sensor_ok': sensorOk,
+      'battery_level': batteryLevel,
       'wifi_rssi': wifiRssi,
       'latitude': latitude,
       'longitude': longitude,

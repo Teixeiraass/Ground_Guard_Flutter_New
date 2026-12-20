@@ -4,6 +4,7 @@ import 'package:ground_guard_app/features/dashboard/data/models/statistics_model
 import 'package:ground_guard_app/features/irrigation/data/models/irrigation_preference_model.dart';
 
 void main() {
+  automaticModeTests();
   group('IrrigationPreferenceModel', () {
     test('a zone with nothing saved starts from values the API accepts', () {
       final pref = IrrigationPreferenceModel.empty();
@@ -56,5 +57,56 @@ void main() {
 
     // An older API without the fields: assume complete, no hint.
     expect(WaterConsumption.fromJson({}).volumeComplete, isTrue);
+  });
+}
+
+void automaticModeTests() {
+  group('automatic mode fields', () {
+    test('reads the automatic state from the server', () {
+      final pref = IrrigationPreferenceModel.fromJson({
+        'uuid': 'u',
+        'enabled': true,
+        'irrigation_mode': 'INTELIGENTE',
+        'skip_when_rain': false,
+        'start_hour': '05:00',
+        'end_hour': '09:00',
+        'dry_since': '2026-12-20T12:00:00Z',
+        'auto_runs_today': 2,
+      });
+      expect(pref.skipWhenRain, isFalse);
+      expect(pref.hasHourWindow, isTrue);
+      expect(pref.drySince!.isUtc, isFalse);
+      expect(pref.autoRunsToday, 2);
+    });
+
+    test('defaults: skip on rain, any time', () {
+      final pref = IrrigationPreferenceModel.fromJson({'uuid': 'u'});
+      expect(pref.skipWhenRain, isTrue);
+      expect(pref.hasHourWindow, isFalse);
+    });
+
+    test('same start and end means no window', () {
+      final pref = IrrigationPreferenceModel.fromJson({
+        'start_hour': '00:00',
+        'end_hour': '00:00',
+      });
+      expect(pref.hasHourWindow, isFalse);
+    });
+
+    test('survives a local edit round trip', () {
+      final pref = IrrigationPreferenceModel.fromJson({
+        'uuid': 'u',
+        'skip_when_rain': false,
+        'start_hour': '18:00',
+        'end_hour': '21:00',
+        'last_auto_run_at': '2026-12-20T09:30:00Z',
+        'auto_runs_today': 1,
+      });
+      final again = IrrigationPreferenceModel.fromJson(pref.toJson());
+      expect(again.skipWhenRain, isFalse);
+      expect(again.startHour, '18:00');
+      expect(again.lastAutoRunAt, pref.lastAutoRunAt);
+      expect(again.autoRunsToday, 1);
+    });
   });
 }
