@@ -535,7 +535,9 @@ class ProfilePage extends ConsumerWidget {
                                           ),
                                         ),
                                         Text(
-                                          'Umidade Solo: ${device.soilMoisture ?? 0}%',
+                                          device.soilMoisture != null
+                                              ? 'Umidade Solo: ${device.soilMoisture}%'
+                                              : 'Umidade Solo: -',
                                           style: const TextStyle(
                                             fontSize: 12,
                                             color: Colors.grey,

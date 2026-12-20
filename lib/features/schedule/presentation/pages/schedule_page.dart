@@ -217,8 +217,7 @@ class SchedulePage extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 15),
             child: ScheduleCard(
               schedule: s,
-              onToggle: (v) =>
-                  ref.read(scheduleProvider.notifier).toggleSchedule(s),
+              onToggle: (v) => _toggle(context, ref, s),
               onEdit: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -264,11 +263,32 @@ class SchedulePage extends ConsumerWidget {
     );
   }
 
+  Future<void> _toggle(
+    BuildContext context,
+    WidgetRef ref,
+    ScheduleModel schedule,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(scheduleProvider.notifier).toggleSchedule(schedule);
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Não foi possível alterar: ${e.toString().replaceAll('Exception: ', '')}',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   void _showDeleteDialog(
     BuildContext context,
     WidgetRef ref,
     ScheduleModel schedule,
   ) {
+    final messenger = ScaffoldMessenger.of(context);
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -282,12 +302,25 @@ class SchedulePage extends ConsumerWidget {
             child: const Text('Cancelar'),
           ),
           TextButton(
-            onPressed: () {
-              ref.read(scheduleProvider.notifier).deleteSchedule(schedule.uuid);
+            onPressed: () async {
               Navigator.pop(context);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
+              // Confirm only once the server did it: the message used to
+              // show even when the delete failed.
+              try {
+                await ref
+                    .read(scheduleProvider.notifier)
+                    .deleteSchedule(schedule.uuid);
+                messenger.showSnackBar(
                   const SnackBar(content: Text('Agendamento excluído')),
+                );
+              } catch (e) {
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Não foi possível excluir: ${e.toString().replaceAll('Exception: ', '')}',
+                    ),
+                    backgroundColor: Colors.red,
+                  ),
                 );
               }
             },

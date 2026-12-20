@@ -70,7 +70,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
   /// Forced logout (the API refused the session). Tokens are already gone
   /// and there is no live session to revoke; drop every trace of the user.
   void logoutLocal() {
-    state = state.copyWith(status: AuthStatus.unauthenticated, user: null);
+    state = state.copyWith(
+      status: AuthStatus.unauthenticated,
+      clearUser: true,
+      clearError: true,
+    );
     resetUserState(_ref);
   }
 
@@ -117,7 +121,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String password,
     String? unauthorizedMessage,
   }) async {
-    state = state.copyWith(status: AuthStatus.loading, errorMessage: null);
+    state = state.copyWith(status: AuthStatus.loading, clearError: true);
 
     try {
       final response = await _authRepository.login(email, password);
@@ -151,7 +155,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String email,
     required String password,
   }) async {
-    state = state.copyWith(status: AuthStatus.loading, errorMessage: null);
+    state = state.copyWith(status: AuthStatus.loading, clearError: true);
 
     try {
       await _authRepository.register(
@@ -171,15 +175,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
             'faça login ou redefina a senha.',
       );
     } catch (e) {
+      if (!mounted) return;
+      // error, not unauthenticated: the register page shows the message
+      // only for this status, so a failed signup used to look like nothing
+      // happened.
       state = state.copyWith(
-        status: AuthStatus.unauthenticated,
-        errorMessage: e.toString(),
+        status: AuthStatus.error,
+        errorMessage: e.toString().replaceAll('Exception: ', ''),
       );
     }
   }
 
   Future<void> loginWithGoogle() async {
-    state = state.copyWith(status: AuthStatus.loading, errorMessage: null);
+    state = state.copyWith(status: AuthStatus.loading, clearError: true);
 
     try {
       final googleSignIn = _ref.read(googleSignInProvider);
@@ -244,7 +252,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
 
     if (!mounted) return;
-    state = state.copyWith(status: AuthStatus.unauthenticated, user: null);
+    state = state.copyWith(
+      status: AuthStatus.unauthenticated,
+      clearUser: true,
+      clearError: true,
+    );
     resetUserState(_ref);
   }
 

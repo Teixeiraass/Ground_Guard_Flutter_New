@@ -40,6 +40,8 @@ class _AddControllerBluetoothPageState
       TextEditingController();
 
   StreamSubscription<DiscoveredDevice>? _scanSubscription;
+  Timer? _scanTimeout;
+  static const _scanLimit = Duration(seconds: 30);
   final List<DiscoveredDevice> _discoveredDevices = [];
 
   DiscoveredDevice? _selectedBleDevice;
@@ -103,6 +105,7 @@ class _AddControllerBluetoothPageState
     _controllerNameController.dispose();
     _labelController.dispose();
     _scanSubscription?.cancel();
+    _scanTimeout?.cancel();
     _bleService.disconnectAndCleanup();
     super.dispose();
   }
@@ -136,6 +139,22 @@ class _AddControllerBluetoothPageState
     });
 
     _scanSubscription?.cancel();
+    // Without a limit the screen said "Procurando..." forever when the
+    // controller was off or out of range.
+    _scanTimeout?.cancel();
+    _scanTimeout = Timer(_scanLimit, () {
+      if (!mounted || _isProcessing) return;
+      _scanSubscription?.cancel();
+      _bleService.stopScan();
+      setState(() {
+        _statusMessage = null;
+        if (_discoveredDevices.isEmpty) {
+          _errorMessage =
+              'Nenhuma controladora encontrada. Confira se ela está ligada e '
+              'perto do celular e toque em procurar novamente.';
+        }
+      });
+    });
     _scanSubscription = _bleService.scanForControllers().listen(
       (device) {
         if (!mounted) return;
@@ -251,6 +270,7 @@ class _AddControllerBluetoothPageState
     try {
       await _bleService.connectToDevice(device.id);
 
+      if (!mounted) return;
       setState(() => _statusMessage = 'Obtendo dados da controladora...');
       final readyPayload = await _bleService.readReadyPayload(device.id);
 
@@ -343,6 +363,7 @@ class _AddControllerBluetoothPageState
       // Limpa a senha da memória imediatamente por segurança
       _wifiPasswordController.clear();
 
+      if (!mounted) return;
       setState(() {
         _currentStep = BluetoothSetupStep.registerApi;
         _statusMessage = 'Registrando controladora...';

@@ -30,6 +30,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final statsAsync = ref.watch(statisticsProvider);
     final filters = ref.watch(statisticsFiltersProvider);
 
+    // The zone filter names a sensor of the previous controller: with it
+    // kept, the new controller's statistics came back empty.
+    ref.listen(selectedControllerProvider, (prev, next) {
+      if (prev?.uuid != next?.uuid &&
+          ref.read(statisticsFiltersProvider).deviceUuid != null) {
+        ref.read(statisticsFiltersProvider.notifier).state = ref
+            .read(statisticsFiltersProvider)
+            .copyWith(clearDeviceUuid: true);
+      }
+    });
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: RefreshIndicator(
@@ -866,9 +877,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: points.map((p) {
         final percentage = maxVolume > 0 ? p.waterVolumeMl / maxVolume : 0.0;
-        final isToday =
-            p.label.toUpperCase() ==
-            DateFormat('EEE').format(DateTime.now()).toUpperCase();
+        final isToday = p.label == weekdayLabel(DateTime.now());
 
         return Column(
           children: [
@@ -1062,4 +1071,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       ),
     );
   }
+}
+
+/// Same labels the API puts on the weekly chart ("Seg".."Dom"). Comparing
+/// with DateFormat('EEE') gave English names, so "today" never matched.
+String weekdayLabel(DateTime date) {
+  const labels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab', 'Dom'];
+  return labels[date.weekday - 1];
 }

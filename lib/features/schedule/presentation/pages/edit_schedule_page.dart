@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ground_guard_app/components/adaptive_dropdown.dart';
 import 'package:ground_guard_app/core/theme/app_colors.dart';
 import 'package:ground_guard_app/features/device_groups/presentation/providers/device_groups_provider.dart';
+import 'package:ground_guard_app/features/devices/data/models/device_model.dart';
 import 'package:ground_guard_app/features/devices/presentation/providers/devices_provider.dart';
 import 'package:ground_guard_app/features/schedule/data/models/schedule_model.dart';
 import 'package:ground_guard_app/features/schedule/presentation/providers/schedule_provider.dart';
@@ -32,10 +33,15 @@ class _EditSchedulePageState extends ConsumerState<EditSchedulePage> {
   String? _selectedDeviceUuid;
   late bool _isGroupMode;
   String? _selectedGroupUuid;
+  bool _saving = false;
 
   // Editar um agendamento existente é sempre por dispositivo único (grupo é
   // só um atalho de criação em lote); o toggle só aparece ao criar.
   bool get _canToggleGroupMode => widget.schedule == null;
+
+  // The API doesn't move a schedule to another sensor, so when editing the
+  // sensor is shown, not offered as a choice that would be ignored.
+  bool get _isEditing => widget.schedule != null;
 
   @override
   void initState() {
@@ -71,13 +77,33 @@ class _EditSchedulePageState extends ConsumerState<EditSchedulePage> {
     super.dispose();
   }
 
-  void _save() async {
-    if (_isGroupMode) {
-      await _saveGroupSchedule();
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
+  }
+
+  // One request at a time: a double tap used to create the schedule twice.
+  Future<void> _save() async {
+    if (_saving) return;
+    if (_selectedDays.isEmpty) {
+      _showError('Escolha pelo menos um dia da semana');
       return;
     }
+    setState(() => _saving = true);
+    try {
+      if (_isGroupMode) {
+        await _saveGroupSchedule();
+      } else {
+        await _saveDeviceSchedule();
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
-    if (_selectedDeviceUuid == null) {
+  Future<void> _saveDeviceSchedule() async {
+    if (_selectedDeviceUuid == null || _selectedDeviceUuid!.isEmpty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Selecione um dispositivo')));
@@ -146,6 +172,8 @@ class _EditSchedulePageState extends ConsumerState<EditSchedulePage> {
       final count = await ref
           .read(deviceGroupsRepositoryProvider)
           .createSchedule(_selectedGroupUuid!, body);
+      // The new schedules belong in the main list too.
+      await ref.read(scheduleProvider.notifier).fetchSchedules();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -250,7 +278,9 @@ class _EditSchedulePageState extends ConsumerState<EditSchedulePage> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: _isGroupMode
+                child: _isEditing
+                    ? _buildFixedDevice(devices)
+                    : _isGroupMode
                     ? AdaptiveDropdown(
                         value: groupDropdownValue,
                         title: 'Selecione o grupo',
@@ -425,7 +455,7 @@ class _EditSchedulePageState extends ConsumerState<EditSchedulePage> {
               ),
               const SizedBox(height: 40),
               ElevatedButton(
-                onPressed: _save,
+                onPressed: _saving ? null : _save,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -541,6 +571,30 @@ class _EditSchedulePageState extends ConsumerState<EditSchedulePage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildFixedDevice(List<DeviceModel> devices) {
+    final matches = devices.where((d) => d.uuid == _selectedDeviceUuid);
+    final name = matches.isEmpty ? 'Sensor do agendamento' : matches.first.name;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Row(
+        children: [
+          const Icon(Icons.sensors_rounded, color: Color(0xFF1D3520)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              name,
+              style: const TextStyle(
+                fontSize: 16,
+                color: Color(0xFF1D3520),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -29,7 +29,10 @@ void main() {
       'error': 'stop the irrigation before unlinking the device',
       'code': 'irrigation_active',
     });
-    expect(e.message, 'Pare a irrigação antes de desvincular.');
+    expect(
+      e.message,
+      'Há uma irrigação ligada. Desligue-a antes de continuar.',
+    );
   });
 
   test('known English conflicts are shown in Portuguese', () {

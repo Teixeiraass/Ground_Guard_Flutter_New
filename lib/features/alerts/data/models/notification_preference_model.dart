@@ -32,6 +32,12 @@ String notificationTypeLabel(String type) {
       return 'Umidade baixa';
     case 'BATTERY_LOW':
       return 'Bateria fraca';
+    case 'IRRIGATION_FAILURE':
+      return 'Falha na irrigação';
+    case 'FIRMWARE_UPDATE':
+      return 'Atualização de firmware';
+    case 'SUPPORT_REPLY':
+      return 'Respostas do suporte';
     default:
       return type;
   }
@@ -45,6 +51,13 @@ String notificationTypeDescription(String type) {
       return 'Avisa quando a umidade do solo estiver baixa.';
     case 'BATTERY_LOW':
       return 'Avisa quando a bateria de um sensor estiver acabando.';
+    case 'IRRIGATION_FAILURE':
+      return 'Avisa quando uma irrigação agendada não acontece ou não '
+          'consegue ser desligada.';
+    case 'FIRMWARE_UPDATE':
+      return 'Avisa sobre atualizações dos seus dispositivos.';
+    case 'SUPPORT_REPLY':
+      return 'Avisa quando o suporte responder um chamado.';
     default:
       return '';
   }

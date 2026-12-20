@@ -121,7 +121,13 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<DeviceModel>>> {
     return clean1 == clean2 && clean1.isNotEmpty;
   }
 
+  // Each fetch gets a number; only the latest may write the state. Switching
+  // controllers quickly could otherwise end with the first controller's
+  // sensors on screen, if its slower answer arrived last.
+  int _fetchSeq = 0;
+
   Future<void> fetchDevices() async {
+    final seq = ++_fetchSeq;
     final selectedController = _ref.read(selectedControllerProvider);
 
     if (selectedController == null || selectedController.uuid.trim().isEmpty) {
@@ -155,11 +161,11 @@ class DevicesNotifier extends StateNotifier<AsyncValue<List<DeviceModel>>> {
       final devicesData = await _repository.getDevicesList(
         controllerUuid: controllerUuid,
       );
-      if (!mounted) return;
+      if (!mounted || seq != _fetchSeq) return;
 
       state = AsyncValue.data(devicesData);
     } catch (e, stack) {
-      if (!mounted) return;
+      if (!mounted || seq != _fetchSeq) return;
       state = AsyncValue.error(e, stack);
     }
   }

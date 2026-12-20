@@ -68,7 +68,8 @@ class ApiException implements Exception {
   static const Map<String, String> _conflictMessages = {
     'device_offline':
         'O sensor está offline. Verifique a energia e o Wi-Fi dele.',
-    'irrigation_active': 'Pare a irrigação antes de desvincular.',
+    'irrigation_active':
+        'Há uma irrigação ligada. Desligue-a antes de continuar.',
     'device already has a pending command':
         'Já existe um comando a caminho deste sensor. Aguarde alguns segundos.',
     'device is already irrigating': 'Este sensor já está irrigando.',

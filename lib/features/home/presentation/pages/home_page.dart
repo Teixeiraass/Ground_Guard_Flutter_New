@@ -70,6 +70,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     final irrigationState = ref.watch(irrigationControllerProvider);
     final rainForecastAsync = ref.watch(rainForecastProvider);
 
+    // A zone of the previous controller must not stay selected (its
+    // buttons would act on a sensor that isn't on screen).
+    ref.listen(selectedControllerProvider, (prev, next) {
+      if (prev?.uuid != next?.uuid && _selectedDeviceUuid != null) {
+        setState(() => _selectedDeviceUuid = null);
+      }
+    });
+
     ref.listen<AsyncValue<IrrigationCommandModel?>>(
       irrigationControllerProvider,
       (prev, next) {
@@ -549,19 +557,20 @@ class _HomePageState extends ConsumerState<HomePage> {
   ) {
     final selectedDevice = _getSelectedDevice(devices);
 
-    final bool isAllMode = _selectedDeviceUuid == null;
+    // A selected sensor that left the list (unlinked) falls back to all.
+    final bool isAllMode = selectedDevice == null;
     final bool isOnline = isAllMode
         ? (selectedController?.isOnline ?? devices.any((d) => d.isOnline))
-        : (selectedDevice?.isOnline ?? false);
+        : selectedDevice.isOnline;
 
     final bool isIrrigating = isAllMode
         ? (devices.any((d) => d.isIrrigating) ||
               (selectedController?.isIrrigating ?? false))
-        : (selectedDevice?.isIrrigating ?? false);
+        : selectedDevice.isIrrigating;
 
     final String targetName = isAllMode
         ? 'Todas as Zonas'
-        : (selectedDevice?.name ?? 'Sensor');
+        : selectedDevice.name;
 
     return Container(
       width: double.infinity,
@@ -1035,7 +1044,12 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Widget _buildMainCard(List<DeviceModel> devices) {
     final selectedDevice = _getSelectedDevice(devices);
-    final moisture = selectedDevice?.soilMoisture;
+    final moisture = selectedDevice != null
+        ? selectedDevice.soilMoisture
+        : averageMoisture(devices);
+    final online = selectedDevice != null
+        ? selectedDevice.isOnline
+        : devices.any((d) => d.isOnline);
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -1080,11 +1094,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  selectedDevice?.isOnline ?? true ? 'Online' : 'Offline',
+                  online ? 'Online' : 'Offline',
                   style: TextStyle(
-                    color: selectedDevice?.isOnline ?? true
-                        ? AppColors.primary
-                        : Colors.grey,
+                    color: online ? AppColors.primary : Colors.grey,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                   ),
@@ -1136,7 +1148,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: GardenCard(
               icon: Icons.sensors_rounded,
               title: device.name,
-              humidity: 'Umidade: ${device.soilMoisture ?? 0}%',
+              humidity: device.soilMoisture != null
+                  ? 'Umidade: ${device.soilMoisture}%'
+                  : 'Umidade: -',
               humidityColor: Colors.blue,
               enabled: device.isIrrigating,
               iconBg: isSelected
@@ -1187,4 +1201,15 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
     );
   }
+}
+
+/// Average of the sensors that are online and have a reading; null when
+/// there is none. The "all zones" card used to show "-" always.
+int? averageMoisture(List<DeviceModel> devices) {
+  final readings = devices
+      .where((d) => d.isOnline && d.soilMoisture != null)
+      .map((d) => d.soilMoisture!)
+      .toList();
+  if (readings.isEmpty) return null;
+  return (readings.reduce((a, b) => a + b) / readings.length).round();
 }
