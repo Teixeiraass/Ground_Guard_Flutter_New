@@ -1,3 +1,5 @@
+import 'package:ground_guard_app/features/crops/data/crop_profiles.dart';
+import 'package:ground_guard_app/features/crops/presentation/crop_profile_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -95,6 +97,8 @@ class _IrrigationPreferencesPageState
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        _buildCropCard(pref, selectedDeviceUuid),
+                        const SizedBox(height: 32),
                         _buildSectionTitle(
                           Icons.timer_outlined,
                           'Tempo de Irrigação',
@@ -702,6 +706,62 @@ class _IrrigationPreferencesPageState
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCropCard(IrrigationPreferenceModel pref, String deviceUuid) {
+    final catalog = ref.watch(cropCatalogProvider).value;
+    final described = catalog?.describe(pref.crop, pref.cropPhase);
+    return InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: () async {
+        final suggestion = await showCropProfileSheet(
+          context,
+          crop: pref.crop,
+          phase: pref.cropPhase,
+          soil: pref.soilType,
+        );
+        if (suggestion == null || !mounted) return;
+        _applyChanges(pref, deviceUuid, suggestion.toPreferenceChanges());
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Valores sugeridos aplicados. Toque em Salvar.'),
+          ),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEFF4EA),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.eco_outlined, color: Color(0xFF274029)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    described ?? 'O que está plantado?',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    described == null
+                        ? 'Escolha a cultura e o solo para receber os valores '
+                              'ideais.'
+                        : 'Toque para trocar a fase ou a cultura.',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: Colors.grey),
+          ],
+        ),
       ),
     );
   }

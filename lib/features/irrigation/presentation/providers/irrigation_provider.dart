@@ -184,6 +184,9 @@ class IrrigationPreferenceNotifier
           if (pref.hasHourWindow) "end_hour": pref.endHour,
           if (pref.flowRateLpm != null) "flow_rate_lpm": pref.flowRateLpm,
           "skip_when_rain": pref.skipWhenRain,
+          if (pref.crop != null) "crop": pref.crop,
+          if (pref.crop != null) "crop_phase": pref.cropPhase,
+          if (pref.crop != null) "soil_type": pref.soilType,
         };
         await _repository.createIrrigationPreference(data);
       } else {
@@ -196,6 +199,9 @@ class IrrigationPreferenceNotifier
           "max_irrigations_per_day": pref.maxIrrigationsPerDay,
           if (pref.flowRateLpm != null) "flow_rate_lpm": pref.flowRateLpm,
           "skip_when_rain": pref.skipWhenRain,
+          if (pref.crop != null) "crop": pref.crop,
+          if (pref.crop != null) "crop_phase": pref.cropPhase,
+          if (pref.crop != null) "soil_type": pref.soilType,
           // The API can't clear a field, so "any time" is the same start
           // and end, which it treats as no window.
           "start_hour": pref.hasHourWindow ? pref.startHour : "00:00",

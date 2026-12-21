@@ -24,6 +24,11 @@ class IrrigationPreferenceModel {
   final DateTime? lastAutoRunAt;
   final int autoRunsToday;
 
+  /// What is planted (keys from the crop profiles); all null until chosen.
+  final String? crop;
+  final String? cropPhase;
+  final String? soilType;
+
   bool get hasHourWindow =>
       startHour != null && endHour != null && startHour != endHour;
 
@@ -43,6 +48,9 @@ class IrrigationPreferenceModel {
     this.drySince,
     this.lastAutoRunAt,
     this.autoRunsToday = 0,
+    this.crop,
+    this.cropPhase,
+    this.soilType,
   });
 
   factory IrrigationPreferenceModel.fromJson(Map<String, dynamic> json) {
@@ -62,6 +70,9 @@ class IrrigationPreferenceModel {
       drySince: _date(json['dry_since']),
       lastAutoRunAt: _date(json['last_auto_run_at']),
       autoRunsToday: json['auto_runs_today'] ?? 0,
+      crop: json['crop'],
+      cropPhase: json['crop_phase'],
+      soilType: json['soil_type'],
     );
   }
 
@@ -102,6 +113,9 @@ class IrrigationPreferenceModel {
       'dry_since': drySince?.toUtc().toIso8601String(),
       'last_auto_run_at': lastAutoRunAt?.toUtc().toIso8601String(),
       'auto_runs_today': autoRunsToday,
+      'crop': crop,
+      'crop_phase': cropPhase,
+      'soil_type': soilType,
     };
   }
 }
