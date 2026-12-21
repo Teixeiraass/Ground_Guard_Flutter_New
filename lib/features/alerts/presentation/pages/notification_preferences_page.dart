@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/notification_preference_model.dart';
 import '../providers/notification_preferences_provider.dart';
+import '../widgets/whatsapp_channel_card.dart';
 
 class NotificationPreferencesPage extends ConsumerWidget {
   const NotificationPreferencesPage({super.key});
@@ -30,6 +31,7 @@ class NotificationPreferencesPage extends ConsumerWidget {
               style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
             ),
             const SizedBox(height: 24),
+            const WhatsappChannelCard(),
             ...preferences.map(
               (p) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),

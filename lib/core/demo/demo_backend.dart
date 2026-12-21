@@ -183,6 +183,26 @@ class DemoBackend {
 
   final Map<String, Map<String, dynamic>> _commands = {};
 
+  // Sharing: one agronomist already follows the farm.
+  final List<Map<String, dynamic>> _members = [
+    {
+      'user_uuid': '00000000-0000-4000-8000-00000000a901',
+      'full_name': 'Marina Costa (agrônoma)',
+      'email': 'marina@exemplo.com',
+      'role': 'VIEWER',
+      'created_at': '2026-11-02T10:00:00Z',
+    },
+  ];
+  final List<Map<String, dynamic>> _invites = [];
+
+  // WhatsApp alerts: available in the demo, any 6-digit code confirms.
+  Map<String, dynamic> _whatsapp = {
+    'available': true,
+    'verified': false,
+    'enabled': false,
+    'code_pending': false,
+  };
+
   DemoBackend({Random? random}) : _random = random ?? Random(7) {
     _drift = Timer.periodic(const Duration(seconds: 20), (_) => _tick());
   }
@@ -229,6 +249,11 @@ class DemoBackend {
   DemoResponse _get(String p, List<String> seg, Map<String, dynamic> query) {
     if (p == '/users/me') return const DemoResponse(demoUser);
     if (p == '/controller-devices') return DemoResponse([_controller()]);
+    if (seg.length == 3 && seg[0] == 'controller-devices') {
+      if (seg[2] == 'members') return DemoResponse(_members);
+      if (seg[2] == 'invites') return DemoResponse(_invites);
+    }
+    if (p == '/notification-channels/whatsapp') return DemoResponse(_whatsapp);
     if (p == '/devices') {
       return DemoResponse(_zones.map((z) => z.toJson()).toList());
     }
@@ -338,6 +363,42 @@ class DemoBackend {
   }
 
   DemoResponse _post(String p, List<String> seg, Map<String, dynamic> data) {
+    if (seg.length == 3 &&
+        seg[0] == 'controller-devices' &&
+        seg[2] == 'invites') {
+      final code = 'DEMO-${(1000 + _random.nextInt(9000))}';
+      final invite = {
+        'uuid': 'demo-invite-${_seq++}',
+        'role': data['role'] ?? 'VIEWER',
+        'created_at': _now(),
+        'expires_at': DateTime.now()
+            .add(const Duration(days: 3))
+            .toUtc()
+            .toIso8601String(),
+      };
+      _invites.add(invite);
+      return DemoResponse({...invite, 'code': code}, 201);
+    }
+    if (p == '/controller-invites/accept') {
+      return const DemoResponse({
+        'error': 'invite code is invalid, expired or already used',
+      }, 404);
+    }
+    if (p == '/notification-channels/whatsapp/verify') {
+      final code = data['code']?.toString() ?? '';
+      if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+        return const DemoResponse({
+          'error': 'the code is wrong or expired',
+        }, 400);
+      }
+      _whatsapp = {
+        ..._whatsapp,
+        'verified': true,
+        'enabled': true,
+        'code_pending': false,
+      };
+      return DemoResponse(_whatsapp);
+    }
     if (p == '/irrigation/commands') {
       return _command(
         data['device_id']?.toString() ?? '',
@@ -379,6 +440,31 @@ class DemoBackend {
   }
 
   DemoResponse _put(String p, List<String> seg, Map<String, dynamic> data) {
+    if (seg.length == 4 &&
+        seg[0] == 'controller-devices' &&
+        seg[2] == 'members') {
+      for (final m in _members.where((m) => m['user_uuid'] == seg[3])) {
+        m['role'] = data['role'] ?? m['role'];
+      }
+      return const DemoResponse({}, 204);
+    }
+    if (p == '/notification-channels/whatsapp') {
+      if (data.containsKey('phone')) {
+        final digits = data['phone'].toString().replaceAll(RegExp(r'\D'), '');
+        _whatsapp = {
+          ..._whatsapp,
+          'phone': digits.length <= 11 ? '+55$digits' : '+$digits',
+          'verified': false,
+          'enabled': false,
+          'code_pending': true,
+        };
+        return DemoResponse(_whatsapp, 202);
+      }
+      if (data.containsKey('enabled')) {
+        _whatsapp = {..._whatsapp, 'enabled': data['enabled'] == true};
+      }
+      return DemoResponse(_whatsapp);
+    }
     if (seg.length == 2 && seg[0] == 'irrigation_preference') {
       final entry = _preferences.entries.where(
         (e) => e.value['uuid'] == seg[1],
@@ -414,6 +500,21 @@ class DemoBackend {
   }
 
   DemoResponse _delete(String p, List<String> seg) {
+    if (seg.length == 4 && seg[0] == 'controller-devices') {
+      if (seg[2] == 'members') {
+        _members.removeWhere((m) => m['user_uuid'] == seg[3]);
+      } else if (seg[2] == 'invites') {
+        _invites.removeWhere((i) => i['uuid'] == seg[3]);
+      }
+    }
+    if (p == '/notification-channels/whatsapp') {
+      _whatsapp = {
+        'available': true,
+        'verified': false,
+        'enabled': false,
+        'code_pending': false,
+      };
+    }
     if (seg.length == 3 && seg[0] == 'irrigation' && seg[1] == 'schedules') {
       _schedules.removeWhere((s) => s['uuid'] == seg[2]);
     }
@@ -526,6 +627,7 @@ class DemoBackend {
     'is_irrigating': _zones.any((z) => z.irrigating),
     'wifi_ssid': 'SitioBoaVista',
     'last_seen': _now(),
+    'role': 'OWNER',
   };
 
   Map<String, dynamic> _group() {

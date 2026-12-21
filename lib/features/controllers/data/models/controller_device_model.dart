@@ -16,6 +16,15 @@ class ControllerDeviceModel {
   final bool? provisioningRequired;
   final List<DeviceModel> devices;
 
+  /// The user's role on this property: OWNER, OPERATOR or VIEWER. Null
+  /// from older servers, which only listed the user's own controllers.
+  final String? role;
+
+  bool get isOwner => role == null || role == 'OWNER';
+
+  /// Owner and operators irrigate; viewers only watch.
+  bool get canOperate => role != 'VIEWER';
+
   ControllerDeviceModel({
     required this.uuid,
     this.dbId,
@@ -31,6 +40,7 @@ class ControllerDeviceModel {
     this.lastSeen,
     this.provisioningRequired,
     this.devices = const [],
+    this.role,
   });
 
   ControllerDeviceModel copyWith({
@@ -48,6 +58,7 @@ class ControllerDeviceModel {
     String? lastSeen,
     bool? provisioningRequired,
     List<DeviceModel>? devices,
+    String? role,
   }) {
     return ControllerDeviceModel(
       uuid: uuid ?? this.uuid,
@@ -64,6 +75,7 @@ class ControllerDeviceModel {
       lastSeen: lastSeen ?? this.lastSeen,
       provisioningRequired: provisioningRequired ?? this.provisioningRequired,
       devices: devices ?? this.devices,
+      role: role ?? this.role,
     );
   }
 
@@ -104,6 +116,7 @@ class ControllerDeviceModel {
       devices: (json['devices'] as List? ?? [])
           .map((d) => DeviceModel.fromJson(d))
           .toList(),
+      role: json['role'] as String?,
     );
   }
 
@@ -123,6 +136,7 @@ class ControllerDeviceModel {
       'last_seen': lastSeen,
       'provisioning_required': provisioningRequired,
       'devices': devices.map((d) => d.toJson()).toList(),
+      if (role != null) 'role': role,
     };
   }
 }

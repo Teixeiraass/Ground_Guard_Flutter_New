@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ground_guard_app/core/routes/app_routes.dart';
 import '../../../controllers/data/models/controller_device_model.dart';
 import '../../../controllers/presentation/providers/controllers_provider.dart';
+import '../../../sharing/data/sharing_api.dart';
+import '../../../sharing/presentation/join_property_sheet.dart';
+import '../../../sharing/presentation/property_members_page.dart';
 import '../providers/devices_provider.dart';
 import '../../data/models/device_model.dart';
 
@@ -64,6 +67,16 @@ class DevicesListPage extends ConsumerWidget {
                       ),
                       Row(
                         children: [
+                          IconButton(
+                            tooltip: 'Entrar com código de convite',
+                            onPressed: () =>
+                                showJoinPropertySheet(context, ref),
+                            icon: const Icon(
+                              Icons.group_add_rounded,
+                              size: 20,
+                              color: Color(0xFF173518),
+                            ),
+                          ),
                           IconButton(
                             tooltip: 'Controladora já ligada, sem Bluetooth',
                             onPressed: () =>
@@ -164,7 +177,12 @@ class DevicesListPage extends ConsumerWidget {
                       }
                       return Column(
                         children: devices
-                            .map((device) => _DeviceCard(device: device))
+                            .map(
+                              (device) => _DeviceCard(
+                                device: device,
+                                canEdit: selectedController?.isOwner ?? true,
+                              ),
+                            )
                             .toList(),
                       );
                     },
@@ -257,6 +275,17 @@ class DevicesListPage extends ConsumerWidget {
               onPressed: () => _showTriggerPairingDialog(context, ref),
               child: const Text(
                 'Já tenho uma controladora ligada sem Bluetooth',
+                style: TextStyle(color: Color(0xFF173518)),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => showJoinPropertySheet(context, ref),
+              icon: const Icon(
+                Icons.group_add_rounded,
+                color: Color(0xFF173518),
+              ),
+              label: const Text(
+                'Recebi um código de convite',
                 style: TextStyle(color: Color(0xFF173518)),
               ),
             ),
@@ -506,18 +535,42 @@ class _ControllerCard extends ConsumerWidget {
                           fontSize: 13,
                         ),
                       ),
+                      if (!controller.isOwner)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.group_rounded,
+                                size: 14,
+                                color: Color(0xFF4F6F52),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Compartilhada · ${PropertyRole.label(controller.role)}',
+                                style: const TextStyle(
+                                  color: Color(0xFF4F6F52),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
                 Switch(
                   value: controller.isIrrigating,
                   activeThumbColor: const Color(0xFF173518),
-                  onChanged: (val) => _toggleControllerIrrigation(
-                    context,
-                    ref,
-                    controller.uuid,
-                    val,
-                  ),
+                  onChanged: controller.canOperate
+                      ? (val) => _toggleControllerIrrigation(
+                          context,
+                          ref,
+                          controller.uuid,
+                          val,
+                        )
+                      : null,
                 ),
                 PopupMenuButton<String>(
                   icon: const Icon(
@@ -532,32 +585,66 @@ class _ControllerCard extends ConsumerWidget {
                       _renameController(context, ref, controller);
                     } else if (action == 'unlink') {
                       _unlinkController(context, ref, controller);
+                    } else if (action == 'members') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              PropertyMembersPage(controller: controller),
+                        ),
+                      );
+                    } else if (action == 'leave') {
+                      _leaveProperty(context, ref, controller);
                     }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: 'rename',
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(Icons.edit_rounded),
-                        title: Text('Renomear'),
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'unlink',
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          Icons.link_off_rounded,
-                          color: Color(0xFFBA1A1A),
-                        ),
-                        title: Text(
-                          'Remover da conta',
-                          style: TextStyle(color: Color(0xFFBA1A1A)),
-                        ),
-                      ),
-                    ),
-                  ],
+                  itemBuilder: (_) => controller.isOwner
+                      ? const [
+                          PopupMenuItem(
+                            value: 'rename',
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(Icons.edit_rounded),
+                              title: Text('Renomear'),
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'members',
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(Icons.group_rounded),
+                              title: Text('Pessoas com acesso'),
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'unlink',
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(
+                                Icons.link_off_rounded,
+                                color: Color(0xFFBA1A1A),
+                              ),
+                              title: Text(
+                                'Remover da conta',
+                                style: TextStyle(color: Color(0xFFBA1A1A)),
+                              ),
+                            ),
+                          ),
+                        ]
+                      : const [
+                          PopupMenuItem(
+                            value: 'leave',
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(
+                                Icons.logout_rounded,
+                                color: Color(0xFFBA1A1A),
+                              ),
+                              title: Text(
+                                'Sair desta propriedade',
+                                style: TextStyle(color: Color(0xFFBA1A1A)),
+                              ),
+                            ),
+                          ),
+                        ],
                 ),
               ],
             ),
@@ -570,7 +657,10 @@ class _ControllerCard extends ConsumerWidget {
 
 class _DeviceCard extends ConsumerWidget {
   final DeviceModel device;
-  const _DeviceCard({required this.device});
+
+  /// Sensors of a property shared with the user can't be renamed.
+  final bool canEdit;
+  const _DeviceCard({required this.device, this.canEdit = true});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -624,10 +714,15 @@ class _DeviceCard extends ConsumerWidget {
               ],
             ),
           ),
-          IconButton(
-            onPressed: () => _showEditNameModal(context, ref),
-            icon: const Icon(Icons.edit_outlined, color: Colors.grey, size: 20),
-          ),
+          if (canEdit)
+            IconButton(
+              onPressed: () => _showEditNameModal(context, ref),
+              icon: const Icon(
+                Icons.edit_outlined,
+                color: Colors.grey,
+                size: 20,
+              ),
+            ),
         ],
       ),
     );
@@ -841,6 +936,55 @@ Future<void> _unlinkController(
         .unlinkController(controller.uuid);
     messenger.showSnackBar(
       const SnackBar(content: Text('Controladora removida da conta.')),
+    );
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(_errorText(e)), backgroundColor: Colors.red),
+    );
+  }
+}
+
+Future<void> _leaveProperty(
+  BuildContext context,
+  WidgetRef ref,
+  ControllerDeviceModel controller,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: const Text('Sair da propriedade?'),
+      content: Text(
+        'Você deixa de ver "${controller.name}". Para voltar, o dono precisa '
+        'te enviar um novo convite.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFBA1A1A),
+          ),
+          child: const Text('Sair'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(sharingApiProvider).leave(controller.uuid);
+    if (ref.read(selectedControllerProvider)?.uuid == controller.uuid) {
+      ref.read(selectedControllerProvider.notifier).state = null;
+    }
+    await ref.read(controllersProvider.notifier).fetchControllers();
+    await ref.read(devicesProvider.notifier).fetchDevices();
+    messenger.showSnackBar(
+      SnackBar(content: Text('Você saiu de "${controller.name}".')),
     );
   } catch (e) {
     messenger.showSnackBar(

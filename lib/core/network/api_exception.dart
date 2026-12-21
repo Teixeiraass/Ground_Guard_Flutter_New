@@ -52,7 +52,12 @@ class ApiException implements Exception {
           403,
         );
       case 404:
-        return ApiException("Recurso não encontrado.", 404);
+        return ApiException(
+          _conflictMessages.containsValue(message)
+              ? message
+              : "Recurso não encontrado.",
+          404,
+        );
       case 500:
         return ApiException(
           "Erro interno no servidor. Tente em instantes.",
@@ -76,6 +81,23 @@ class ApiException implements Exception {
     'device is not irrigating': 'Este sensor não está irrigando.',
     'device is inactive, cannot send command':
         'Este sensor está inativo e não pode receber comandos.',
+    // Sharing a property.
+    'invite code is invalid, expired or already used':
+        'Código inválido, vencido ou já usado. Peça um novo ao dono.',
+    'you already own this controller': 'Esta propriedade já é sua.',
+    'this controller already has the maximum number of members':
+        'Esta propriedade já tem o número máximo de pessoas (10).',
+    'this controller already has the maximum number of open invites':
+        'Há convites demais aguardando. Cancele algum antes de criar outro.',
+    'member not found': 'Esta pessoa não tem mais acesso.',
+    // WhatsApp alerts.
+    'whatsapp alerts are not available':
+        'Alertas por WhatsApp indisponíveis no momento.',
+    'phone must be a full number with country code, e.g. +5511999998888':
+        'Número inválido. Use DDD e número, ex.: (11) 99999-8888.',
+    'the code is wrong or expired': 'Código errado ou vencido.',
+    'confirm the number with the code first':
+        'Confirme o número com o código primeiro.',
   };
 
   @override

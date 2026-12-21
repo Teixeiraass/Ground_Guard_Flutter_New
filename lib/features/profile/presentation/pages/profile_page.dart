@@ -277,7 +277,12 @@ class ProfilePage extends ConsumerWidget {
                   const SizedBox(height: 16),
                   Expanded(
                     child: controllersAsync.when(
-                      data: (controllers) {
+                      data: (all) {
+                        // Firmware is the owner's call: shared
+                        // properties are left out.
+                        final controllers = all
+                            .where((c) => c.isOwner)
+                            .toList();
                         if (controllers.isEmpty) {
                           return const Center(
                             child: Text('Nenhuma controladora cadastrada.'),
