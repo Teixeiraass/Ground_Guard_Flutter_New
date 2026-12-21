@@ -1,3 +1,4 @@
+import 'package:ground_guard_app/core/demo/demo_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -49,7 +50,9 @@ class MyApp extends ConsumerWidget {
         AuthStatus.authenticated,
         AuthStatus.authenticatedNoDevices,
       };
-      if (loggedIn.contains(next) && !loggedIn.contains(previous)) {
+      if (loggedIn.contains(next) &&
+          !loggedIn.contains(previous) &&
+          !DemoMode.active) {
         ref.read(pushNotificationServiceProvider).initialize();
       }
       if (next == AuthStatus.unauthenticated) {

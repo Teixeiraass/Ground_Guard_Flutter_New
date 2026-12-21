@@ -16,6 +16,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:ground_guard_app/features/user/presentation/providers/user_provider.dart';
 import 'package:ground_guard_app/core/auth/session_reset.dart';
 import 'auth_state.dart';
+import 'package:ground_guard_app/core/demo/demo_backend.dart';
 
 final googleSignInProvider = Provider<GoogleSignIn>((ref) {
   return GoogleSignIn(
@@ -70,6 +71,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   /// Forced logout (the API refused the session). Tokens are already gone
   /// and there is no live session to revoke; drop every trace of the user.
   void logoutLocal() {
+    DemoMode.stop();
     state = state.copyWith(
       status: AuthStatus.unauthenticated,
       clearUser: true,
@@ -237,6 +239,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    if (DemoMode.active) {
+      DemoMode.stop();
+      state = state.copyWith(
+        status: AuthStatus.unauthenticated,
+        clearUser: true,
+        clearError: true,
+      );
+      resetUserState(_ref);
+      return;
+    }
     // Server first, while the tokens that authenticate the revoke still
     // exist. The repository clears local storage afterwards, even offline.
     await _ref.read(pushNotificationServiceProvider).unregister();
@@ -258,6 +270,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
       clearError: true,
     );
     resetUserState(_ref);
+  }
+
+  /// Enters demonstration mode: a simulated farm, no account, no network.
+  /// Nothing is stored, so closing the app returns to the login screen.
+  Future<void> startDemo() async {
+    DemoMode.start();
+    final user = UserModel.fromJson(demoUser);
+    _ref.read(userProvider.notifier).setUser(user);
+    state = state.copyWith(
+      status: AuthStatus.authenticated,
+      user: user,
+      clearError: true,
+    );
   }
 
   Future<void> requestPasswordReset(String email) async {

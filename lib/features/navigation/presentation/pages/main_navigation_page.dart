@@ -1,3 +1,4 @@
+import 'package:ground_guard_app/core/demo/demo_backend.dart';
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -156,6 +157,7 @@ class _MainNavigationPageState extends ConsumerState<MainNavigationPage>
             bottom: false,
             child: Column(
               children: [
+                if (DemoMode.active) const _DemoBanner(),
                 const MainHeader(),
                 Expanded(
                   child: IndexedStack(index: currentIndex, children: pages),
@@ -374,6 +376,46 @@ class _MainNavigationPageState extends ConsumerState<MainNavigationPage>
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Always visible in demonstration mode, so nobody mistakes the simulated
+/// farm for a real one; also the way out.
+class _DemoBanner extends ConsumerWidget {
+  const _DemoBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Material(
+      color: const Color(0xFF173518),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.play_circle_outline,
+              color: Colors.white,
+              size: 18,
+            ),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'Modo demonstração: dados simulados',
+                style: TextStyle(color: Colors.white, fontSize: 13),
+              ),
+            ),
+            TextButton(
+              onPressed: () => ref.read(authProvider.notifier).logout(),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                visualDensity: VisualDensity.compact,
+              ),
+              child: const Text('Sair'),
+            ),
+          ],
         ),
       ),
     );

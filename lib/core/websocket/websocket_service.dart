@@ -1,3 +1,4 @@
+import '../demo/demo_backend.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -27,6 +28,7 @@ class WebSocketService {
       StreamController<WebSocketStatus>.broadcast();
 
   bool _isConnecting = false;
+  StreamSubscription<Map<String, dynamic>>? _demoSubscription;
   bool _shouldReconnect = false;
   Timer? _reconnectTimer;
   int _retryCount = 0;
@@ -35,6 +37,16 @@ class WebSocketService {
   Stream<WebSocketStatus> get statusStream => _statusController.stream;
 
   Future<void> connect() async {
+    // Demonstration: live updates come from the simulated farm.
+    final demo = DemoMode.backend;
+    if (demo != null) {
+      _demoSubscription ??= demo.events.listen(
+        (event) => _messageController.add(WebSocketMessage.fromJson(event)),
+      );
+      _statusController.add(WebSocketStatus.connected);
+      return;
+    }
+
     // Se já estiver conectando ou já tiver um canal ativo, ignora
     if (_isConnecting || _channel != null) {
       return;
@@ -184,6 +196,8 @@ class WebSocketService {
 
   void disconnect() {
     debugPrint('WebSocket: Desconectando manual...');
+    _demoSubscription?.cancel();
+    _demoSubscription = null;
     _shouldReconnect = false;
     _retryCount = 0;
     _reconnectTimer?.cancel();

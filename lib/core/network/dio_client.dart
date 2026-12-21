@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth_interceptor.dart';
+import '../demo/demo_interceptor.dart';
 import '../util/api_config.dart';
 import 'token_refresher.dart';
 import '../auth/auth_signals.dart';
@@ -32,6 +33,9 @@ final dioProvider = Provider<Dio>((ref) {
       contentType: 'application/json',
     ),
   );
+
+  // First, so demo requests never reach the network or the token logic.
+  dio.interceptors.add(DemoInterceptor());
 
   dio.interceptors.add(
     AuthInterceptor(

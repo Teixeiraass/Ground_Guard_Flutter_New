@@ -522,6 +522,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: () =>
+                            ref.read(authProvider.notifier).startDemo(),
+                        icon: const Icon(Icons.play_circle_outline),
+                        label: const Text('Ver demonstração sem conta'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF173518),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 24),
